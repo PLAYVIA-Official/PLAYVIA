@@ -1,53 +1,152 @@
-# Во что играть? — Windows Edition
+# 🎮 PLAYVIA — Windows Edition
 
-Настольное приложение для Windows 10/11: универсальная библиотека игр, игровая рулетка, честная статистика игрового времени, достижения, челленджи и совместный выбор игры с друзьями.
+**Discover. Choose. Play.**
 
-## Возможности
+PLAYVIA is a modern gaming platform for Windows 10/11 that combines your game libraries, random game selection, gaming statistics, achievements, and themed challenges in one convenient application.
 
-- **Библиотека**: автоматический поиск установленных игр Steam, Epic Games Store, Xbox / PC Game Pass, Roblox, Ubisoft Connect, EA app, Battle.net, Rockstar Games Launcher, GOG, Riot Client, Wargaming/Lesta, а также из выбранных папок и вручную. Сетка или список (виртуализация для тысяч игр), поиск, сортировка, фильтры, коллекции, избранное, контекстное меню.
-- **Рулетка** (6 режимов): горизонтальная лента в стиле открытия кейсов, колесо удачи, быстрый выбор, битва игр, машина времени, сюрприз с челленджем. Фильтры, временное и постоянное исключение, без повторов недавних результатов. Никаких ставок и денежных механик.
-- **Запуск игр** через официальные лаунчеры (steam://, uplay://, Epic, shell:AppsFolder для Xbox) или напрямую через exe. Для неустановленных игр открывается страница установки.
-- **Статистика**: реальное время по процессам Windows (каждые 5 с). Время работы лаунчеров не считается, после спящего режима сессии корректно закрываются. Время из Steam показывается отдельно и не смешивается с отслеженным.
-- **Игровые итоги** за неделю, месяц и год с экспортом карточек в PNG.
-- **Достижения** (31 шуточное достижение), **челленджи** (наборы для 21 игры плюс жанровые), **история** событий.
-- **Друзья**: комнаты, код приглашения, готовность, общие игры, голосование, синхронная рулетка (нужен сервер из папки `server`).
-- **Настройки**: темы (тёмная, светлая, AMOLED, системная), акцентный цвет, масштаб, анимации, звуки, горячие клавиши, геймпад, автозапуск, трей, импорт/экспорт, резервные копии.
-- Русский и английский интерфейс.
+No more switching between dozens of launchers or wasting time deciding what to play. PLAYVIA helps you make the choice!
 
-## Структура
+## 🚀 Key Features
 
-```
-src/                     интерфейс (React + TypeScript)
-  ui/                    дизайн-система: кнопки, поля, модальные окна, карточки, графики
-  layout/                окно Windows: заголовок, боковое меню, горячие клавиши, геймпад
-  pages/                 страницы
-  features/              рулетка, достижения, челленджи, поиск, сканирование, друзья
-  store/                 состояние (zustand)
-  i18n/                  русский и английский словари
-  lib/                   API к Rust, статистика, звуки, кэш изображений
-src-tauri/src/           системная часть (Rust)
-  platforms/             модуль на каждую платформу
-  db.rs                  SQLite
-  tracker.rs             учёт игровых процессов
-  launcher.rs            запуск игр, ярлыки
-  images.rs, metadata.rs кэш обложек, метаданные (Steam Store, SteamGridDB)
-server/                  сервер комнат (Node.js + ws)
-docs/                    сборка, архитектура, тестирование
-```
+### 📚 Unified Game Library
 
-## Быстрый старт
+Automatically discover installed games from popular gaming platforms:
 
-См. [docs/BUILD.md](docs/BUILD.md). Кратко: `npm install`, затем `npm run app:dev` для разработки или `npm run app:build` для установщика.
+- Steam
+- Epic Games Store
+- Xbox / PC Game Pass
+- Roblox
+- Ubisoft Connect
+- EA app
+- Battle.net
+- Rockstar Games Launcher
+- GOG
+- Riot Client
+- Wargaming / Lesta
 
-## Данные
+Enjoy manual game importing, custom collections, favorites, search, sorting, filters, and grid or list views.
 
-Всё хранится локально в `%LOCALAPPDATA%\app.vochtoigrat.desktop` (база `library.db`, кэш обложек, пользовательские файлы). Если рядом с exe лежит файл `portable`, данные хранятся в папке `data` рядом с программой. Регистрация не нужна.
+### 🎲 Game Roulette
 
-## Ограничения (честно)
+Not sure what to play? Leave the decision to chance!
 
-- Найти можно только **установленные** игры. Полный список купленных игр Steam требует Steam Web API-ключа; эта функция не реализована.
-- Игры Xbox, установленные в защищённую папку `WindowsApps` (старые установки), прочитать нельзя. Поддерживаются установки в `XboxGames`.
-- Battle.net: известные игры открываются в самом Battle.net (`battlenet://`), остальные запускаются через exe.
-- Обложки игр, которых нет в Steam (Fortnite, Valorant, LoL, Roblox), появятся, только если указать свой ключ SteamGridDB в настройках. Иначе показывается аккуратная заглушка.
-- Совместной рулетке нужен запущенный сервер комнат.
-- Канал автообновлений не настроен: нужен свой сервер с `latest.json` (см. docs/BUILD.md).
+Choose from 6 unique modes:
+
+- 🎰 **Classic Roulette** — horizontal scrolling game cards.
+- 🎡 **Wheel of Fortune** — spin the wheel to select a game.
+- ⚡ **Quick Pick** — get an instant result.
+- ⚔️ **Game Battle** — choose between two competing games.
+- 🕰️ **Time Machine** — rediscover forgotten games.
+- 🎁 **Surprise Mode** — a random game with an additional challenge.
+
+Flexible filters, game exclusions, and protection against repeated recent results. No betting, gambling, or monetary mechanics.
+
+### 🕹️ Game Launching
+
+Launch your games directly from PLAYVIA through official gaming launchers or executable files.
+
+Open installation pages for recognized uninstalled games.
+
+### 📊 Gaming Statistics
+
+Track your gaming activity:
+
+- Total playtime.
+- Gaming session duration.
+- Most-played games.
+- Launch history.
+- Gaming activity across different periods.
+- Separate Steam statistics.
+
+PLAYVIA tracks actual game processes rather than launcher activity.
+
+### 📅 Gaming Recaps
+
+Discover how you spent your gaming week, month, or year.
+
+Explore personalized gaming recaps and export beautiful statistics cards as PNG images to share with friends.
+
+### 🏆 Achievements
+
+Unlock 31 unique, fun achievements based on your gaming activity and app usage.
+
+### 🔥 Gaming Challenges
+
+Make your gaming experience more exciting with themed challenges.
+
+Enjoy dedicated challenge sets for 21 games, along with additional genre-based challenges.
+
+### 👥 Play with Friends
+
+- Create gaming rooms.
+- Invite friends using invitation codes.
+- Discover games you have in common.
+- Vote for your next game.
+- Launch synchronized multiplayer roulette.
+
+### 🎨 Customization
+
+Make PLAYVIA your own:
+
+- 🌙 Dark theme.
+- ☀️ Light theme.
+- 🖤 AMOLED theme.
+- 💻 System theme.
+- 🎨 Custom accent colors.
+- 🔊 Sound settings.
+- ✨ Animation settings.
+- 🎮 Controller support.
+- ⌨️ Keyboard shortcuts.
+- 🔄 Windows startup and system tray support.
+
+### 🌐 Supported Languages
+
+- 🇺🇸 English
+- 🇷🇺 Russian
+
+## 🔒 Privacy
+
+- Local user data storage.
+- No registration required.
+- Library import and export.
+- Data backups.
+- Portable application version.
+
+## ⚠️ Current Limitations
+
+PLAYVIA is actively being developed.
+
+- Automatic importing of complete purchased game libraries is not yet implemented.
+- Some Xbox games may not be detected due to Windows system restrictions.
+- A SteamGridDB API key is required to load artwork for certain games.
+- Multiplayer roulette requires a running room server.
+- Automatic updates are not yet configured.
+
+## 💻 Supported Operating Systems
+
+- ✅ Windows 10 x64
+- ✅ Windows 11 x64
+
+## 📥 Download PLAYVIA
+
+The latest version is available in the [Releases](https://github.com/mostiplay/PLAYVIA/releases) section.
+
+- **EXE** — Recommended installer.
+- **MSI** — Alternative installer.
+- **ZIP** — Portable version, no installation required.
+
+## ❤️ Support the Developer
+
+Enjoying PLAYVIA? You can support the project's continued development, new features, improvements, and future updates.
+
+**[Support via DonationAlerts](https://www.donationalerts.com/r/mostiplay)**
+
+## 👨‍💻 Developer
+
+**MOSTIPLAY**
+
+---
+
+**🎮 PLAYVIA — Discover. Choose. Play.**
+
+Stop choosing. Start playing!
