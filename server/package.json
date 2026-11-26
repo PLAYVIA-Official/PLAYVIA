@@ -1,0 +1,16 @@
+{
+  "name": "vo-chto-igrat-room-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Сервер комнат для совместной рулетки «Во что играть?»",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
