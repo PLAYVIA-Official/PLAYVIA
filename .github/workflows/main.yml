@@ -1,0 +1,84 @@
+name: Сборка установщика для Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v4
+
+      - name: Установить Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Установить Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Кэш Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Установить зависимости
+        run: npm ci
+
+      - name: Проверка типов и тесты интерфейса
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Тесты Rust
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Собрать установщики
+        run: npm run tauri build
+
+      - name: Собрать портативную версию
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force portable | Out-Null
+          Copy-Item src-tauri/target/release/vo-chto-igrat.exe portable/
+          New-Item -ItemType File portable/portable | Out-Null
+          Compress-Archive -Path portable/* -DestinationPath vo-chto-igrat-portable-x64.zip
+
+      - name: Определить версию
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Сохранить файлы сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: vo-chto-igrat-windows-x64
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+            vo-chto-igrat-portable-x64.zip
+
+      - name: Опубликовать релиз
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Во что играть? ${{ steps.ver.outputs.version }}
+          body: |
+            Установщик для Windows 10/11 x64.
+            - *-setup.exe — рекомендуемый установщик
+            - *.msi — установщик MSI
+            - vo-chto-igrat-portable-x64.zip — портативная версия
+          files: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+            vo-chto-igrat-portable-x64.zip
