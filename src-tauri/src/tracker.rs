@@ -18,7 +18,46 @@ const SLEEP_GAP_SECS: i64 = 90;
 const IGNORED: &[&str] = &[
     "crash", "launcher", "easyanticheat", "battleye", "beservice", "cefprocess", "webhelper", "qtwebengine",
     "unins", "redist", "setup", "updater", "reporter", "prereq", "overlay",
+    // tools and background helpers shipped next to games (e.g. Roblox Studio, StudioMCP)
+    "studio", "mcp", "installer", "bootstrapper", "helper", "service", "handler",
 ];
+
+/// Command-line flags of clients that start hidden in the tray without a game
+/// (e.g. `RobloxPlayerBeta.exe --launch-to-tray`). Such processes are not play time.
+const BACKGROUND_ARGS: &[&str] = &["--launch-to-tray", "-launch-to-tray", "--tray", "-tray", "/tray", "--background", "-background", "--silent"];
+
+fn background_args<I: IntoIterator<Item = String>>(args: I) -> bool {
+    args.into_iter().skip(1).any(|a| {
+        let a = a.to_lowercase();
+        BACKGROUND_ARGS.iter().any(|b| a == *b)
+    })
+}
+
+fn is_background(p: &sysinfo::Process) -> bool {
+    background_args(p.cmd().iter().map(|a| a.to_string_lossy().to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tray_clients_are_not_play_time() {
+        let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert!(background_args(v(&["RobloxPlayerBeta.exe", "--launch-to-tray"])));
+        assert!(!background_args(v(&["RobloxPlayerBeta.exe", "roblox-player:1+launchmode:play"])));
+        assert!(!background_args(v(&["--launch-to-tray"])));
+        assert!(!background_args(v(&["game.exe"])));
+    }
+
+    #[test]
+    fn helper_tools_are_ignored() {
+        for n in ["robloxstudiobeta.exe", "studiomcp.exe", "robloxcrashhandler.exe", "unitycrashhandler64.exe"] {
+            assert!(IGNORED.iter().any(|i| n.contains(i)), "{n}");
+        }
+        assert!(!IGNORED.iter().any(|i| "robloxplayerbeta.exe".contains(i)));
+    }
+}
 
 #[derive(Default)]
 struct Inner {
@@ -133,11 +172,12 @@ impl Tracker {
         sys.refresh_processes_specifics(
             ProcessesToUpdate::All,
             true,
-            ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet),
+            ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet).with_cmd(UpdateKind::OnlyIfNotSet),
         );
         let exes: Vec<String> = sys
             .processes()
             .values()
+            .filter(|p| !is_background(p))
             .filter_map(|p| p.exe())
             .filter_map(|e| {
                 let name = e.file_name()?.to_string_lossy().to_lowercase();

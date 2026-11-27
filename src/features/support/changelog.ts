@@ -4,6 +4,14 @@ const L = (ru: string, en: string): Localized => ({ ru, en });
 
 export const CHANGELOG: { v: string; date: string; items: Localized[] }[] = [
   {
+    v: '1.0.1',
+    date: '2026-11',
+    items: [
+      L('Игра больше не считается запущенной, если её клиент работает в фоне (например, Roblox в трее)', 'A game no longer counts as running while its client sits in the background (e.g. Roblox in the tray)'),
+      L('Служебные программы рядом с игрой (Roblox Studio, StudioMCP, сервисы) не засчитываются как игровое время', 'Helper tools next to a game (Roblox Studio, StudioMCP, services) no longer count as play time'),
+    ],
+  },
+  {
     v: '1.0.0',
     date: '2026-11',
     items: [
