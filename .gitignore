@@ -5,7 +5,7 @@ src-tauri/gen
 server/node_modules
 *.log
 
-# Секреты (ключи API) — только локально и в GitHub Secrets
+# Secrets (API keys): local only and in GitHub Secrets
 .env
 .env.*
 !.env.example

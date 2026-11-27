@@ -1,36 +1,31 @@
-# Результаты проверки
+# Testing
 
-Дата: 26.11.2026. Машина разработки: Windows 11 Pro, Kaspersky.
+## Automated checks
 
-## Что проверено и прошло
+Every release build on GitHub Actions runs:
 
-| Проверка | Результат |
+| Check | Command |
 |---|---|
-| Типы TypeScript (`tsc --noEmit`, strict) | ✅ без ошибок |
-| Сборка интерфейса (`vite build`) | ✅ собрано, страницы загружаются лениво |
-| Модульные тесты (`vitest`) — 12 тестов | ✅ все прошли |
-| Полнота перевода: ключи `en` = ключи `ru` | ✅ (тест + проверка типов) |
+| TypeScript types (strict) | `npm run typecheck` |
+| Frontend logic tests (vitest) | `npm test` |
+| Rust tests | `cargo test` (in `src-tauri`) |
 
-Покрыто тестами: фильтры рулетки, исключения, отсутствие повторов недавних результатов, детерминированная лента (синхронная рулетка), колесо всегда содержит победителя, разбиение сессий через полночь, агрегация времени, подбор наборов челленджей, форматирование времени.
+A release is published only when all of them pass.
 
-## Что не проверено на этой машине
+Frontend tests cover: roulette filters and exclusions, no repeats of recent results, deterministic reel, the wheel always containing the winner, sessions split across midnight, playtime aggregation and reconciliation with platform time, challenge generation and knowledge-base placeholders, time formatting, and translation completeness (`en` keys = `ru` keys).
 
-| Проверка | Причина |
-|---|---|
-| Сборка Rust-части и тесты `cargo test` | Kaspersky (HEUR:Trojan.Win32.Sdum.gen — ложное срабатывание эвристики) блокирует запуск `build_script_build.exe` библиотек `muda`, `rfd`, `windows_x86_64_msvc` даже с исключениями. Исходник `muda/build.rs` — 15 строк, читающих переменные окружения. |
-| Запуск приложения, сканирование платформ, запуск игр, трей, окно, темы, масштаб, установщик | Невозможны без собранной Rust-части. |
+Rust tests cover: the VDF parser, Xbox package names, launch arguments and the URI allowlist.
 
-Сборка и тесты Rust выполняются в облачном процессе GitHub Actions (`.github/workflows/build-windows.yml`): там же запускаются `npm run typecheck`, `npm test` и `cargo test`. **Rust-код ещё ни разу не компилировался, поэтому при первой сборке возможны ошибки компиляции, которые нужно будет исправить.**
+## Manual checklist
 
-## Чек-лист ручной проверки после сборки
-
-- [ ] Первый запуск: 8 шагов, пропуск настройки, реальный прогресс сканирования.
-- [ ] Пустая библиотека: подсказка и кнопки «Найти игры» / «Добавить вручную».
-- [ ] Поиск игр каждой установленной платформы; игры из папок помечены для проверки.
-- [ ] Запуск игры, учёт сессии (≥ 1 мин), уведомление о завершении, статистика.
-- [ ] Рулетка: все 6 режимов, звук, пропуск анимации повторным нажатием, исключения.
-- [ ] Без интернета: всё работает, обложки из кэша; при ошибке загрузки — заглушки.
-- [ ] Изменение размера окна, развернуть/восстановить/свернуть/закрыть в трей, второй экран, масштаб 100/125/150 %.
-- [ ] Все 4 темы, оба языка.
-- [ ] Повторный запуск exe не открывает вторую копию.
-- [ ] Установщик: выбор папки, ярлыки, удаление, данные сохраняются при обновлении.
+- [ ] First run: setup steps, skipping setup, real scan progress.
+- [ ] Empty library: hint and the "Find games" / "Add manually" buttons.
+- [ ] Scanning every installed platform; owned-but-not-installed Steam, Epic and GOG games appear; folder games are marked for review.
+- [ ] Artwork and descriptions appear quickly; offline the cached art is used, otherwise placeholders.
+- [ ] Launching a game, session tracking (≥ 1 min), end-of-session notification, statistics.
+- [ ] Roulette: all modes, sound, skipping the animation, exclusions.
+- [ ] Window resize, maximize/restore/minimize, close to tray, second monitor, 100/125/150 % scaling.
+- [ ] All themes, both languages.
+- [ ] Starting the exe again does not open a second instance.
+- [ ] "Reset everything" returns the app to its just-installed state.
+- [ ] Installer: license page, shortcuts, uninstall, data kept on update.

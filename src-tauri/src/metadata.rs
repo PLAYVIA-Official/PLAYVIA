@@ -111,7 +111,7 @@ async fn app_details(http: &reqwest::Client, appid: i64, l: &str) -> Option<Valu
 
 pub async fn steam_details(http: &reqwest::Client, appid: i64, lang: &str) -> Option<Metadata> {
     let l = if lang == "ru" { "russian" } else { "english" };
-    // Описание может не прийти (лимит запросов магазина) — оформление всё равно собираем.
+    // The description may be missing (store rate limit); artwork is collected anyway.
     let entry = app_details(http, appid, l).await.unwrap_or(Value::Null);
     let mut m = Metadata { steam_appid: Some(appid), ..Default::default() };
     if entry.get("success").and_then(|x| x.as_bool()) == Some(true) {

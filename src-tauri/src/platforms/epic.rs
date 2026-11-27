@@ -25,8 +25,8 @@ pub fn launcher() -> Option<PathBuf> {
     .or_else(|| program_data().join(r"Epic\EpicGamesLauncher").exists().then(|| program_data().join(r"Epic\EpicGamesLauncher")))
 }
 
-/// Игры аккаунта из локального кэша каталога лаунчера Epic
-/// (Data\Catalog\catcache.bin — Base64 с JSON-массивом предметов библиотеки).
+/// Owned games from the Epic launcher's local catalog cache
+/// (Data\Catalog\catcache.bin: Base64 with a JSON array of library items).
 fn owned_catalog() -> Vec<Detected> {
     use base64::Engine;
     let path = program_data().join(r"Epic\EpicGamesLauncher\Data\Catalog\catcache.bin");

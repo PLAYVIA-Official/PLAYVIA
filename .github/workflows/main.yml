@@ -1,7 +1,7 @@
-name: Сборка установщика для Windows
+name: Build Windows installer
 
-# Запуск: отправка тега vX.Y.Z или вкладка Actions → «Сборка установщика для Windows» → Run workflow.
-# Результат: страница Releases с одним файлом — Playvia_X.Y.Z_setup.exe.
+# Runs on a pushed vX.Y.Z tag or from Actions → "Build Windows installer" → Run workflow.
+# Result: a Releases page with a single file, Playvia_X.Y.Z_setup.exe.
 
 on:
   workflow_dispatch:
@@ -15,49 +15,49 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Получить код
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Проверить секреты
+      - name: Check secrets
         shell: pwsh
         env:
           VITE_RAWG_KEY: ${{ secrets.RAWG_API_KEY }}
         run: |
-          if (-not $env:VITE_RAWG_KEY) { throw 'Не задан секрет RAWG_API_KEY (Settings → Secrets and variables → Actions)' }
+          if (-not $env:VITE_RAWG_KEY) { throw 'Secret RAWG_API_KEY is not set (Settings → Secrets and variables → Actions)' }
 
-      - name: Установить Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - name: Установить Rust
+      - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Кэш Rust
+      - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
-      - name: Установить зависимости
+      - name: Install dependencies
         run: npm ci
 
-      - name: Проверка типов и тесты интерфейса
+      - name: Type check and frontend tests
         run: |
           npm run typecheck
           npm test
 
-      - name: Тесты Rust
+      - name: Rust tests
         working-directory: src-tauri
         run: cargo test
 
-      - name: Собрать установщик
+      - name: Build installer
         run: npm run tauri build
         env:
-          # Встроенный ключ каталога RAWG: хранится в секретах GitHub, в коде его нет
+          # Built-in RAWG catalog key: stored in GitHub Secrets, never in the code
           VITE_RAWG_KEY: ${{ secrets.RAWG_API_KEY }}
 
-      - name: Подготовить установщик
+      - name: Prepare installer
         id: ver
         shell: pwsh
         run: |
@@ -71,8 +71,8 @@ jobs:
           "sha=$hash" >> $env:GITHUB_OUTPUT
           "$name  $hash"
 
-      # На странице Releases остаётся только текущая версия: прежние релизы и их теги удаляются
-      - name: Удалить прежние версии
+      # Only the current version stays on the Releases page: older releases and their tags are removed
+      - name: Remove previous versions
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,35 +82,35 @@ jobs:
           $releases = gh api "repos/$repo/releases?per_page=100" | ConvertFrom-Json
           foreach ($r in $releases) {
             if ($r.tag_name -ne $tag -or $r.draft) {
-              "Удаляю релиз $($r.name) ($($r.tag_name))"
+              "Deleting release $($r.name) ($($r.tag_name))"
               gh api -X DELETE "repos/$repo/releases/$($r.id)" | Out-Null
             }
           }
           $tags = gh api "repos/$repo/tags?per_page=100" | ConvertFrom-Json
           foreach ($t in $tags) {
             if ($t.name -ne $tag) {
-              "Удаляю тег $($t.name)"
+              "Deleting tag $($t.name)"
               gh api -X DELETE "repos/$repo/git/refs/tags/$($t.name)" | Out-Null
             }
           }
 
-      - name: Опубликовать релиз
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
-          name: Playvia ${{ steps.ver.outputs.version }} — релизная версия
+          name: Playvia ${{ steps.ver.outputs.version }} — Official Release
           make_latest: true
           body: |
-            **Playvia ${{ steps.ver.outputs.version }} — релизная версия** для Windows 10/11 (64-бит).
+            **Playvia ${{ steps.ver.outputs.version }} — Official Release** for Windows 10/11 (64-bit).
 
-            Скачайте `${{ steps.ver.outputs.file }}` и запустите — установка займёт меньше минуты. Данные прошлой версии сохраняются.
+            Download `${{ steps.ver.outputs.file }}` and run it — installation takes less than a minute. Data from a previous version is kept.
 
             SHA-256: `${{ steps.ver.outputs.sha }}`
 
-            Официальные сборки публикуются только на этой странице. © MOSTIPLAY, все права защищены — см. [LICENSE](https://github.com/${{ github.repository }}/blob/main/LICENSE).
+            Official builds are published only on this page. © MOSTIPLAY, all rights reserved — see [LICENSE](https://github.com/${{ github.repository }}/blob/main/LICENSE).
           files: ${{ steps.ver.outputs.file }}
 
-      - name: Оставить в релизе только установщик
+      - name: Keep only the installer in the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

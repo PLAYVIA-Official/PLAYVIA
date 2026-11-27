@@ -1,25 +1,31 @@
-# Подключение игровых платформ и ключей
+# Game platforms and API keys
 
-Все ключи бесплатные, хранятся только на вашем компьютере (в базе приложения) и отправляются только на сайт соответствующего сервиса. В коде и на GitHub ключей нет.
+All keys are free. They are stored only on the user's computer (in the app database) and sent only to the matching service. No user keys are kept in the code or on GitHub.
 
-## Steam (аккаунт, библиотека, время, достижения)
-1. Откройте https://steamcommunity.com/dev/apikey, войдите, в поле Domain введите `localhost`, получите ключ.
-2. Playvia → Настройки → **Игровые платформы** → карточка Steam → вставьте ключ → «Сохранить».
-3. Нажмите **«Войти через Steam»**: откроется официальная страница Steam в браузере. Пароль вводится только там, приложение получает лишь SteamID.
-   Можно вместо входа вставить SteamID64 или ссылку на профиль.
-4. В настройках приватности Steam сделайте открытыми «Профиль» и «Сведения об играх» — иначе Steam не отдаёт библиотеку и достижения.
-5. «Синхронизировать» — загрузятся все игры (включая неустановленные), время и достижения.
+## Steam (account, library, playtime, achievements)
+Without any key, Playvia already finds installed Steam games and owned games that are not installed (from the Steam client's local library cache), with their playtime.
 
-## RAWG (каталог «Все игры», поиск, обложки игр не из Steam)
-1. https://rawg.io/apidocs → «Get API Key».
-2. Настройки → **Синхронизация** → «Ключ RAWG API» (или прямо на странице «Все игры»).
+For achievements and the full account library:
+1. Open https://steamcommunity.com/dev/apikey, sign in, enter `localhost` as the domain and get a key.
+2. Playvia → Settings → **Game platforms** → Steam card → paste the key → Save.
+3. Click **Sign in through Steam**: the official Steam page opens in the browser. The password is entered only there; the app receives just the SteamID. A SteamID64 or profile link can be pasted instead.
+4. In Steam privacy settings, make "My profile" and "Game details" public — otherwise Steam does not share the library and achievements.
+5. Click **Sync** to load all games, playtime and achievements.
 
-## SteamGridDB (вертикальные обложки и логотипы для любых игр)
-1. https://www.steamgriddb.com → войти → Preferences → API → ключ.
-2. Настройки → **Синхронизация** → «Ключ SteamGridDB API».
+## Epic Games and GOG Galaxy
+Installed games come from the launchers' manifests and registry. Owned games that are not installed are read from local launcher data: the Epic catalog cache and the GOG Galaxy database. No account or key is needed.
 
-## Остальные платформы
-Epic Games, Xbox / Game Pass, GOG, Ubisoft Connect, EA app, Battle.net, Rockstar, Riot, Roblox, Wargaming/Lesta **не дают сторонним приложениям API для входа в аккаунт**. Playvia находит их установленные игры по локальным данным лаунчеров (реестр, манифесты) и запускает через официальный лаунчер. Неустановленные игры этих платформ и их достижения получить нельзя — это ограничение самих платформ.
+## RAWG (the "All games" catalog, search, artwork for non-Steam games)
+Official builds include a built-in key, so the catalog works out of the box. A personal key can be set in Settings → **Sync** → "RAWG API key" (get one at https://rawg.io/apidocs).
 
-## Игровое время без двойного подсчёта
-Итог = время платформы на момент последней синхронизации + локальные сессии, начавшиеся после неё. Пример: Steam 500 ч, Playvia отследила ещё 2 ч, после синхронизации Steam показывает 502 ч — итог 502 ч, а не 504.
+## SteamGridDB (optional cover art and logos for any game)
+1. https://www.steamgriddb.com → sign in → Preferences → API → key.
+2. Settings → **Sync** → "SteamGridDB API key".
+
+## Other platforms
+Xbox / Game Pass, Ubisoft Connect, EA app, Battle.net, Rockstar, Riot, Roblox and Wargaming/Lesta **do not offer third-party apps an account API**. Playvia finds their installed games from local launcher data (registry, manifests) and starts them through the official launcher. Owned-but-not-installed games and achievements of these platforms are not available — this is a limitation of the platforms themselves.
+
+Roblox is added only when the Roblox Player has actually been launched (Roblox Studio installs the player too).
+
+## Playtime without double counting
+Total = platform playtime at the last sync + local sessions that started after it. Example: Steam shows 500 h, Playvia tracked 2 more hours, after the next sync Steam shows 502 h — the total is 502 h, not 504 h.

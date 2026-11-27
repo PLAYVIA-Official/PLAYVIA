@@ -1,8 +1,8 @@
-﻿# Генерирует иконки Playvia из официального логотипа (assets/logo-playvia.png).
-# Качество: пошаговое уменьшение (HighQualityBicubic) + мягкая резкость для мелких размеров.
+﻿# Generates the Playvia icons from the official logo (assets/logo-playvia.png).
+# Quality: stepwise downscaling (HighQualityBicubic) plus light sharpening for small sizes.
 #   powershell -ExecutionPolicy Bypass -File scripts\make-icons.ps1 [-Emblem]
-# -Emblem: для размеров 16–48 px использовать только знак «P» из того же логотипа
-#          (надпись PLAYVIA на таких размерах физически не читается).
+# -Emblem: for 16–48 px sizes use only the "P" mark from the same logo
+#          (the PLAYVIA wordmark is unreadable at those sizes).
 param(
   [string]$Source = "assets\logo-playvia.png",
   [string]$OutDir = "src-tauri\icons",
@@ -71,8 +71,8 @@ public static class IconKit {
     using (var bmp = Make(path, size, emblem))
     using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); return ms.ToArray(); }
   }
-  // Классическая запись ICO (BITMAPINFOHEADER + 32-bit BGRA снизу вверх + маска AND).
-  // RC.EXE принимает PNG-сжатие только для 256x256, остальные размеры — в DIB.
+  // Classic ICO entry (BITMAPINFOHEADER + bottom-up 32-bit BGRA + AND mask).
+  // RC.EXE accepts PNG compression only for 256x256; other sizes must be DIB.
   public static byte[] Dib(string path, int size, bool emblem) {
     using (var bmp = Make(path, size, emblem))
     using (var ms = new MemoryStream())
@@ -85,7 +85,7 @@ public static class IconKit {
           var c = bmp.GetPixel(x, y);
           bw.Write(c.B); bw.Write(c.G); bw.Write(c.R); bw.Write(c.A);
         }
-      bw.Write(new byte[maskStride * size]); // логотип непрозрачный: маска пустая
+      bw.Write(new byte[maskStride * size]); // the logo is opaque: empty mask
       bw.Flush();
       return ms.ToArray();
     }
@@ -106,7 +106,7 @@ foreach ($s in 16, 24, 32, 48, 64, 256) { [IO.File]::WriteAllBytes((Join-Path $o
 [IO.File]::WriteAllBytes((Join-Path $out 'icon.png'), (P 512))
 
 $sizes = 16, 24, 32, 48, 64, 128, 256
-# Все записи в классическом формате DIB: так файл принимает компилятор ресурсов Windows (RC.EXE)
+# All entries in classic DIB format so the Windows resource compiler (RC.EXE) accepts the file
 $images = $sizes | ForEach-Object { ,([IconKit]::Dib($src, $_, ($Emblem -and $_ -le 48))) }
 $ms = New-Object IO.MemoryStream; $bw = New-Object IO.BinaryWriter($ms)
 $bw.Write([UInt16]0); $bw.Write([UInt16]1); $bw.Write([UInt16]$sizes.Count)

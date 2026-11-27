@@ -16,7 +16,7 @@ pub fn launcher() -> Option<PathBuf> {
     first_existing(&[PathBuf::from(r"C:\Program Files (x86)\GOG Galaxy\GalaxyClient.exe")])
 }
 
-/// Игры аккаунта из локальной базы GOG Galaxy 2 (только чтение, файл не блокируется).
+/// Owned games from the local GOG Galaxy 2 database (read-only, the file is not locked).
 fn owned_galaxy() -> Vec<Detected> {
     let db = program_data().join(r"GOG.com\Galaxy\storage\galaxy-2.0.db");
     if !db.exists() {

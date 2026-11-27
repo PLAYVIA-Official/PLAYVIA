@@ -111,7 +111,7 @@ pub fn launch(g: &Game) -> Result<(), String> {
 pub fn install(g: &Game) -> Result<(), String> {
     match g.platform.as_str() {
         "steam" => open_uri(&format!("steam://install/{}", g.source_id)),
-        // Для неустановленной игры ссылка запуска открывает в Epic окно установки.
+        // For a game that is not installed, the launch link opens Epic's install dialog.
         "epic" => match g.launch_uri.as_deref().filter(|u| u.starts_with("com.epicgames.launcher://apps/")) {
             Some(uri) => open_uri(uri),
             None => open_uri("com.epicgames.launcher://store/"),

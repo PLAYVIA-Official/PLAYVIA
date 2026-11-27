@@ -122,10 +122,10 @@ pub fn scan() -> anyhow::Result<Vec<Detected>> {
         }
     }
 
-    // Неустановленные игры аккаунта без ключа API: клиент Steam кэширует
-    // оформление каждой игры библиотеки в appcache/librarycache (<appid>/ или <appid>_*.jpg),
-    // а localconfig.vdf хранит время по сыгранным играм. Названия определяет интерфейс
-    // (Steam Store), он же отбрасывает DLC, демо и программы.
+    // Owned games that are not installed, without an API key: the Steam client caches
+    // artwork for every library game in appcache/librarycache (<appid>/ or <appid>_*.jpg),
+    // and localconfig.vdf keeps playtime for played games. The UI resolves names
+    // (Steam Store) and drops DLC, demos and software.
     let mut owned: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     if let Ok(rd) = std::fs::read_dir(steam.join("appcache").join("librarycache")) {
         for e in rd.flatten() {
