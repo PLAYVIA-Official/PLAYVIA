@@ -197,10 +197,10 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Ссылки проекта. Только реальные адреса. */
 export const LINKS = {
   donate: 'https://www.donationalerts.com/r/mostiplay',
-  github: 'https://github.com/mostiplay/vo-chto-igrat-windows-',
-  issues: 'https://github.com/mostiplay/vo-chto-igrat-windows-/issues/new',
-  releases: 'https://github.com/mostiplay/vo-chto-igrat-windows-/releases',
-  latestJson: 'https://api.github.com/repos/mostiplay/vo-chto-igrat-windows-/releases/latest',
+  github: 'https://github.com/PLAYVIA-Official/PLAYVIA',
+  issues: 'https://github.com/PLAYVIA-Official/PLAYVIA/issues/new',
+  releases: 'https://github.com/PLAYVIA-Official/PLAYVIA/releases',
+  latestJson: 'https://api.github.com/repos/PLAYVIA-Official/PLAYVIA/releases/latest',
 };
 
 type Patch<T> = { [K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : Patch<T[K]>) : T[K] };
