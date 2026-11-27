@@ -58,14 +58,36 @@ public static class IconKit {
     System.Runtime.InteropServices.Marshal.Copy(dst, 0, d.Scan0, dst.Length);
     bmp.UnlockBits(d);
   }
-  public static byte[] Png(string path, int size, bool emblem) {
+  static Bitmap Make(string path, int size, bool emblem) {
     using (var src = Image.FromFile(path)) {
       int s = src.Width;
       var crop = emblem ? new Rectangle((int)(s * 0.295), (int)(s * 0.17), (int)(s * 0.48), (int)(s * 0.48)) : new Rectangle(0, 0, s, src.Height);
-      using (var bmp = Resize(src, crop, size)) {
-        Sharpen(bmp, size <= 32 ? 0.55 : size <= 64 ? 0.35 : size <= 128 ? 0.2 : 0);
-        using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); return ms.ToArray(); }
-      }
+      var bmp = Resize(src, crop, size);
+      Sharpen(bmp, size <= 32 ? 0.55 : size <= 64 ? 0.35 : size <= 128 ? 0.2 : 0);
+      return bmp;
+    }
+  }
+  public static byte[] Png(string path, int size, bool emblem) {
+    using (var bmp = Make(path, size, emblem))
+    using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); return ms.ToArray(); }
+  }
+  // Классическая запись ICO (BITMAPINFOHEADER + 32-bit BGRA снизу вверх + маска AND).
+  // RC.EXE принимает PNG-сжатие только для 256x256, остальные размеры — в DIB.
+  public static byte[] Dib(string path, int size, bool emblem) {
+    using (var bmp = Make(path, size, emblem))
+    using (var ms = new MemoryStream())
+    using (var bw = new BinaryWriter(ms)) {
+      int maskStride = ((size + 31) / 32) * 4;
+      bw.Write(40); bw.Write(size); bw.Write(size * 2); bw.Write((short)1); bw.Write((short)32);
+      bw.Write(0); bw.Write(size * size * 4 + maskStride * size); bw.Write(0); bw.Write(0); bw.Write(0); bw.Write(0);
+      for (int y = size - 1; y >= 0; y--)
+        for (int x = 0; x < size; x++) {
+          var c = bmp.GetPixel(x, y);
+          bw.Write(c.B); bw.Write(c.G); bw.Write(c.R); bw.Write(c.A);
+        }
+      bw.Write(new byte[maskStride * size]); // логотип непрозрачный: маска пустая
+      bw.Flush();
+      return ms.ToArray();
     }
   }
 }
@@ -84,7 +106,8 @@ foreach ($s in 16, 24, 32, 48, 64, 256) { [IO.File]::WriteAllBytes((Join-Path $o
 [IO.File]::WriteAllBytes((Join-Path $out 'icon.png'), (P 512))
 
 $sizes = 16, 24, 32, 48, 64, 128, 256
-$images = $sizes | ForEach-Object { ,(P $_) }
+# Все записи в классическом формате DIB: так файл принимает компилятор ресурсов Windows (RC.EXE)
+$images = $sizes | ForEach-Object { ,([IconKit]::Dib($src, $_, ($Emblem -and $_ -le 48))) }
 $ms = New-Object IO.MemoryStream; $bw = New-Object IO.BinaryWriter($ms)
 $bw.Write([UInt16]0); $bw.Write([UInt16]1); $bw.Write([UInt16]$sizes.Count)
 $offset = 6 + 16 * $sizes.Count
