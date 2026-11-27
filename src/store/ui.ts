@@ -57,6 +57,11 @@ interface UiStore {
 
   appHidden: boolean;
   setAppHidden: (v: boolean) => void;
+
+  donateOpen: boolean;
+  setDonateOpen: (v: boolean) => void;
+  closeHintOpen: boolean;
+  setCloseHintOpen: (v: boolean) => void;
 }
 
 let seq = 1;
@@ -100,6 +105,11 @@ export const useUi = create<UiStore>((set, get) => ({
 
   appHidden: false,
   setAppHidden: (v) => set({ appHidden: v }),
+
+  donateOpen: false,
+  setDonateOpen: (v) => set({ donateOpen: v }),
+  closeHintOpen: false,
+  setCloseHintOpen: (v) => set({ closeHintOpen: v }),
 }));
 
 export const toast = (t: Omit<Toast, 'id'>) => useUi.getState().toast(t);

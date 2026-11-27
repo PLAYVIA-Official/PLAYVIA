@@ -40,6 +40,20 @@ pub struct Game {
     /// Fields edited by the user are not overwritten by rescans.
     pub user_edited: bool,
     pub store_url: Option<String>,
+    /// When `platform_playtime` was last updated (unix seconds). Local sessions
+    /// that started after this moment are added on top; earlier ones are
+    /// assumed to be already included in the platform total (no double count).
+    pub platform_playtime_at: Option<i64>,
+    /// User status: want | playing | completed | dropped | paused | loved
+    pub status: Option<String>,
+    /// User rating 1..10
+    pub rating: Option<i64>,
+    pub notes: Option<String>,
+    /// Hidden from library views and the roulette.
+    pub hidden: bool,
+    pub rawg_id: Option<i64>,
+    /// Manual process name (e.g. "game.exe") for games the tracker cannot match by folder.
+    pub process_name: Option<String>,
 }
 
 /// A game found by a platform scanner (not yet merged into the library).
@@ -61,6 +75,8 @@ pub struct Detected {
     pub last_played: Option<i64>,
     /// True for heuristic results (folder scan) that the user should confirm.
     pub needs_review: bool,
+    /// Owned via an account (e.g. Steam Web API) — never changes install state or paths.
+    pub owned_only: bool,
 }
 
 #[derive(Serialize, Clone, Debug)]

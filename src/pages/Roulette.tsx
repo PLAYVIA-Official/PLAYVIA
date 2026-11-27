@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { motion, AnimatePresence } from 'motion/react';
-import { Clock3, Dices, Disc3, Gift, Swords, Zap, GalleryHorizontalEnd, type LucideIcon } from 'lucide-react';
+import { Clock3, Dices, Disc3, Gift, Swords, Target, Zap, GalleryHorizontalEnd, type LucideIcon } from 'lucide-react';
 import { useT } from '@/i18n';
 import { useSettings, type RouletteMode } from '@/store/settings';
 import { useLibrary } from '@/store/library';
@@ -17,7 +17,9 @@ import { Wheel, type WheelHandle } from '@/features/roulette/Wheel';
 import { RouletteFilters } from '@/features/roulette/Filters';
 import { ResultModal, type RouletteResult } from '@/features/roulette/ResultModal';
 import { buildStrip, pickWinner, shuffle, wheelSegments, easeOut } from '@/features/roulette/engine';
-import { generate } from '@/features/challenges/packs';
+import { generate, profileFor } from '@/features/challenges/generator';
+import { categoryParams, listGames } from '@/lib/rawg';
+import { useSettings as useSettingsStore } from '@/store/settings';
 import { useRoulettePool } from '@/lib/hooks';
 import { sound } from '@/lib/sound';
 import { cls } from '@/lib/format';
@@ -37,7 +39,31 @@ const MODES: { id: RouletteMode; icon: LucideIcon }[] = [
   { id: 'battle', icon: Swords },
   { id: 'time', icon: Clock3 },
   { id: 'surprise', icon: Gift },
+  { id: 'gamechallenge', icon: Target },
 ];
+
+/** Пул из глобального каталога: игры, которых может не быть в библиотеке. */
+async function loadCatalogPool(): Promise<Game[]> {
+  const res = await listGames(categoryParams('popular'), 1 + Math.floor(Math.random() * 10), 40);
+  return res.results.map((r) => ({
+    id: `rawg:${r.id}`,
+    name: r.name,
+    platform: 'manual',
+    sourceId: String(r.id),
+    installed: false,
+    genres: r.genres.map((g) => g.name),
+    tags: [],
+    favorite: false,
+    rouletteExcluded: false,
+    addedAt: 0,
+    platformPlaytime: 0,
+    metaStatus: 'ok',
+    userEdited: false,
+    heroUrl: r.background_image,
+    rawgId: r.id,
+    releaseYear: r.released ? Number(r.released.slice(0, 4)) : null,
+  }));
+}
 
 const STRIP_LEN = { 1: 45, 2: 70, 3: 110 } as Record<number, number>;
 
@@ -119,7 +145,17 @@ export default function RoulettePage() {
   const s = useSettings((x) => x.roulette);
   const set = useSettings((x) => x.set);
   const { temp, add, clear } = useTemp();
-  const pool = useRoulettePool(temp);
+  const libraryPool = useRoulettePool(temp);
+  const source = useSettingsStore((x) => x.roulette.filters.source);
+  const rawgKey = useSettingsStore((x) => x.accounts.rawgKey);
+  const [catalogPool, setCatalogPool] = useState<Game[]>([]);
+  useEffect(() => {
+    if (source !== 'catalog' || !rawgKey) return;
+    loadCatalogPool()
+      .then(setCatalogPool)
+      .catch(() => setCatalogPool([]));
+  }, [source, rawgKey]);
+  const pool = source === 'catalog' ? catalogPool.filter((g) => !temp.has(g.id)) : libraryPool;
   const history = useLibrary((x) => x.history);
   const spinSignal = useApp((x) => x.spinSignal);
   const [mode, setMode] = useState<RouletteMode>(s.mode);
@@ -143,8 +179,21 @@ export default function RoulettePage() {
 
   const finish = async (g: Game, withChallenge = false) => {
     sound.play('win');
-    await useLibrary.getState().addHistory('roulette', g.id, { mode });
-    const challenge = withChallenge ? generate(g, 'medium', 1)[0] ?? null : null;
+    if (!g.id.startsWith('rawg:')) await useLibrary.getState().addHistory('roulette', g.id, { mode });
+    // Челлендж генерируется только после того, как определена конкретная игра
+    const challenge = withChallenge
+      ? generate(profileFor({ name: g.name, genres: g.genres, tags: g.tags }), {
+          mode: null,
+          diff: 'random',
+          count: 1,
+          maxMinutes: null,
+          play: 'any',
+          cats: [],
+          kind: 'single',
+          recent: [],
+          gameKey: g.id,
+        })[0] ?? null
+      : null;
     setTimeout(() => setResult({ game: g, challenge }), 350);
   };
 
@@ -162,11 +211,11 @@ export default function RoulettePage() {
     sound.play('whoosh');
     const dur = s.duration * 1000;
     try {
-      if (mode === 'classic' || mode === 'surprise') {
+      if (mode === 'classic' || mode === 'surprise' || mode === 'gamechallenge') {
         const len = STRIP_LEN[s.speed] ?? 70;
         const items = buildStrip(pool, winner, Math.random, len, len - 8);
         await strip.current!.spin(items, len - 8, dur);
-        await finish(winner, mode === 'surprise');
+        await finish(winner, mode === 'surprise' || mode === 'gamechallenge');
       } else if (mode === 'wheel') {
         const segs = wheelSegments(pool, winner, Math.random, 12);
         await wheel.current!.spin(segs, segs.indexOf(winner), dur);
@@ -235,7 +284,7 @@ export default function RoulettePage() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           {/* modes */}
-          <div className="mb-5 grid grid-cols-3 gap-2 lg:grid-cols-6">
+          <div className="mb-5 grid grid-cols-4 gap-2 lg:grid-cols-7">
             {MODES.map(({ id, icon: Icon }) => (
               <button
                 key={id}
@@ -265,7 +314,7 @@ export default function RoulettePage() {
             </Card>
           ) : (
             <Card className="p-6">
-              {(mode === 'classic' || mode === 'surprise') && <CaseStrip ref={strip} idle={idle} highlight />}
+              {(mode === 'classic' || mode === 'surprise' || mode === 'gamechallenge') && <CaseStrip ref={strip} idle={idle} highlight />}
               {mode === 'wheel' && <Wheel ref={wheel} segments={idleWheel} />}
               {mode === 'quick' && (
                 <div className="flex justify-center py-2">

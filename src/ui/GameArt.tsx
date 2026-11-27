@@ -12,14 +12,18 @@ import { PlatformIcon } from './icons';
  * - without artwork a neutral title tile is shown.
  */
 export function Cover({ game, className = '', rounded = true }: { game: Game; className?: string; rounded?: boolean }) {
-  const src = fileSrc(game.coverPath);
+  const remote = isCatalogGame(game);
+  const coverSrc = remote ? null : fileSrc(game.coverPath);
+  const src = remote ? game.heroUrl ?? null : coverSrc ?? fileSrc(game.heroPath);
   const [wide, setWide] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setFailed(false);
+    if (remote) return;
     if (!game.coverPath && game.coverUrl) ensureImage(game, 'cover');
-  }, [game.id, game.coverPath, game.coverUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+    else if ((!game.coverUrl || game.coverPath === 'none') && !game.heroPath && game.heroUrl) ensureImage(game, 'hero');
+  }, [game.id, game.coverPath, game.coverUrl, game.heroPath, game.heroUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const frame = cls('relative aspect-[2/3] w-full overflow-hidden bg-[var(--cover-fallback)]', rounded && 'rounded-[10px]', className);
 
@@ -37,7 +41,7 @@ export function Cover({ game, className = '', rounded = true }: { game: Game; cl
         onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight)}
         onError={() => {
           setFailed(true);
-          forgetImage(game, 'cover');
+          if (!remote) forgetImage(game, coverSrc ? 'cover' : 'hero');
         }}
         className={cls('absolute inset-0 h-full w-full', wide ? 'object-contain' : 'object-cover')}
       />
@@ -58,13 +62,18 @@ export function FallbackTile({ game, compact }: { game: Game; compact?: boolean 
   );
 }
 
+/** Игры из каталога (не из библиотеки) показывают изображения напрямую с RAWG. */
+export const isCatalogGame = (g: Game) => g.id.startsWith('rawg:');
+
 /** Background banner. Returns null when unavailable so callers can fall back. */
 export function useArt(game: Game | undefined, kind: Exclude<ImgKind, 'cover'>) {
   const path = kind === 'hero' ? game?.heroPath : game?.logoPath;
   const url = kind === 'hero' ? game?.heroUrl : game?.logoUrl;
+  const remote = !!game && isCatalogGame(game);
   useEffect(() => {
-    if (game && !path && url) ensureImage(game, kind);
+    if (game && !remote && !path && url) ensureImage(game, kind);
   }, [game?.id, path, url]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (remote) return kind === 'hero' ? (url ?? null) : null;
   return fileSrc(path);
 }
 

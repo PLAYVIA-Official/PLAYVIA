@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildStrip, filterPool, pickWinner, wheelSegments } from './features/roulette/engine';
 import { perDay, perGame, totalIn, overlap } from './lib/stats';
-import { generate, packForGame } from './features/challenges/packs';
+import { findKB, generate, profileFor, fillTask } from './features/challenges/generator';
+import { KB } from './features/challenges/kb';
+import { reconcilePlaytime } from './lib/stats';
 import { mulberry32, fmtDuration } from './lib/format';
 import { ru } from './i18n/ru';
 import { en } from './i18n/en';
@@ -92,16 +94,97 @@ describe('stats', () => {
 });
 
 describe('challenges', () => {
-  it('finds game packs by title', () => {
-    expect(packForGame(g('Fortnite'))?.id).toBe('fortnite');
-    expect(packForGame(g('Minecraft: Java Edition'))?.id).toBe('minecraft');
-    expect(packForGame(g('Some Indie Game'))).toBeNull();
+  const opts = { mode: null, diff: 'normal' as const, count: 3, maxMinutes: null, play: 'any' as const, cats: [], kind: 'series' as const, recent: [], gameKey: 'x' };
+
+  it('matches games to the knowledge base, exact rules respected', () => {
+    expect(findKB('Fortnite')?.id).toBe('fortnite');
+    expect(findKB('Minecraft: Java Edition')?.id).toBe('minecraft');
+    expect(findKB('Counter-Strike 2')?.id).toBe('cs2');
+    expect(findKB('Rust')?.id).toBe('rust');
+    expect(findKB('Rusty Lake Hotel')).toBeNull(); // '=rust' is an exact match only
+    expect(findKB('Some Indie Game')).toBeNull();
   });
-  it('generates distinct challenges', () => {
-    const list = generate(g('Fortnite'), 'hard', 3);
-    expect(list).toHaveLength(3);
-    expect(new Set(list.map((c) => c.text.ru)).size).toBe(3);
-    expect(generate(undefined, 'easy', 2)).toHaveLength(2);
+
+  it('every task template only references placeholders its game defines', () => {
+    for (const k of KB) {
+      for (const tk of k.tasks) {
+        for (const s of [tk.title.ru, tk.title.en, tk.desc.ru, tk.desc.en]) {
+          for (const m of s.matchAll(/\{([^}]+)\}/g)) {
+            const key = m[1];
+            expect(/^n:\d+-\d+$/.test(key) || key in k.lists, `${k.id}/${tk.id}: {${key}}`).toBe(true);
+          }
+        }
+        if (tk.modes) for (const md of tk.modes) expect(k.modes.some((x) => x.id === md), `${k.id}/${tk.id}: mode ${md}`).toBe(true);
+      }
+    }
+  });
+
+  it('fills placeholders identically in both languages', () => {
+    const cs = findKB('Counter-Strike 2')!;
+    const tk = cs.tasks.find((x) => x.id === 'cs_pistol')!;
+    const r = fillTask(tk, cs.lists, mulberry32(7));
+    const w = r.title.ru.replace('Только ', '');
+    expect(r.title.en).toBe(`${w} only`);
+    expect(r.title.ru).not.toContain('{');
+  });
+
+  it('respects the selected game mode (no competitive-only tasks in Deathmatch)', () => {
+    const p = profileFor({ name: 'Counter-Strike 2' });
+    const list = generate(p, { ...opts, mode: 'dm', count: 5 });
+    expect(list.length).toBeGreaterThan(0);
+    for (const c of list) expect(c.mode).toBe('dm');
+  });
+
+  it('never offers building tasks for games without building', () => {
+    const p = profileFor({ name: 'Counter-Strike 2' });
+    expect(p.cats).not.toContain('building');
+    expect(generate(p, { ...opts, cats: ['building'] })).toHaveLength(0);
+  });
+
+  it('unknown games get clearly marked generic tasks by genre', () => {
+    const p = profileFor({ name: 'Tiny Unknown Game', genres: ['Shooter'] });
+    expect(p.generic).toBe(true);
+    const list = generate(p, opts);
+    expect(list.length).toBe(3);
+    expect(list.every((c) => c.generic)).toBe(true);
+  });
+
+  it('escalating series goes from easier to harder', () => {
+    const list = generate(profileFor({ name: 'Minecraft' }), { ...opts, kind: 'escalating', count: 4 });
+    const order = ['easy', 'normal', 'hard', 'extreme'];
+    for (let i = 1; i < list.length; i++) expect(order.indexOf(list[i].diff)).toBeGreaterThanOrEqual(order.indexOf(list[i - 1].diff));
+  });
+
+  it('daily challenge is stable within a day', () => {
+    const p = profileFor({ name: 'Terraria' });
+    const now = new Date(2026, 10, 27, 10);
+    const a = generate(p, { ...opts, kind: 'daily', now });
+    const b = generate(p, { ...opts, kind: 'daily', now: new Date(2026, 10, 27, 22) });
+    expect(a[0].title.en).toBe(b[0].title.en);
+  });
+
+  it('avoids recently used tasks', () => {
+    const p = profileFor({ name: 'Fortnite' });
+    const all = p.kb!.tasks.map((x) => x.id);
+    const recent = all.slice(0, all.length - 2);
+    const list = generate(p, { ...opts, count: 2, recent });
+    for (const c of list) expect(recent).not.toContain(c.taskId);
+  });
+});
+
+describe('playtime reconciliation', () => {
+  it('does not double count sessions already included in the platform total', () => {
+    const syncAt = 1_000_000;
+    const game = g('steam:1', { platformPlaytime: 500 * 60 + 120, platformPlaytimeAt: syncAt });
+    // 2 h tracked before the sync (already in Steam's 502 h) + 1 h after it
+    const sessions = [
+      { gameId: 'steam:1', start: syncAt - 7200, duration: 7200 },
+      { gameId: 'steam:1', start: syncAt + 100, duration: 3600 },
+    ];
+    expect(reconcilePlaytime(game, sessions)).toBe((502 + 1) * 3600);
+  });
+  it('uses local time only for games without platform data', () => {
+    expect(reconcilePlaytime(g('manual:1'), [{ gameId: 'manual:1', start: 1, duration: 600 }])).toBe(600);
   });
 });
 

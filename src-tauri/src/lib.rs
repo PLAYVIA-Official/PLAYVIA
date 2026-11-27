@@ -104,13 +104,23 @@ pub fn run() {
             }
 
             // System tray
-            let open_i = MenuItem::with_id(app, "open", "Открыть", true, None::<&str>)?;
-            let random_i = MenuItem::with_id(app, "random", "Случайная игра", true, None::<&str>)?;
-            let quit_i = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
-            let sep = PredefinedMenuItem::separator(app)?;
-            let menu = Menu::with_items(app, &[&open_i, &random_i, &sep, &quit_i])?;
+            let open_i = MenuItem::with_id(app, "open", "Открыть приложение", true, None::<&str>)?;
+            let random_i = MenuItem::with_id(app, "random", "Выбрать случайную игру", true, None::<&str>)?;
+            let session_i = MenuItem::with_id(app, "session", "Нет активной игры", false, None::<&str>)?;
+            let rescan_i = MenuItem::with_id(app, "rescan", "Обновить библиотеку", true, None::<&str>)?;
+            let sync_i = MenuItem::with_id(app, "sync", "Синхронизировать платформы", true, None::<&str>)?;
+            let pause_i = MenuItem::with_id(app, "pause", "Приостановить отслеживание", true, None::<&str>)?;
+            let settings_i = MenuItem::with_id(app, "settings", "Настройки", true, None::<&str>)?;
+            let quit_i = MenuItem::with_id(app, "quit", "Полностью выйти", true, None::<&str>)?;
+            let sep1 = PredefinedMenuItem::separator(app)?;
+            let sep2 = PredefinedMenuItem::separator(app)?;
+            let sep3 = PredefinedMenuItem::separator(app)?;
+            let menu = Menu::with_items(
+                app,
+                &[&open_i, &random_i, &sep1, &session_i, &sep2, &rescan_i, &sync_i, &pause_i, &settings_i, &sep3, &quit_i],
+            )?;
             let mut tray = TrayIconBuilder::with_id("main")
-                .tooltip("Во что играть?")
+                .tooltip("Playvia")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, ev| match ev.id.as_ref() {
@@ -118,6 +128,23 @@ pub fn run() {
                     "random" => {
                         show_main(app);
                         let _ = app.emit("tray://random", ());
+                    }
+                    "rescan" => {
+                        let _ = app.emit("tray://rescan", ());
+                    }
+                    "sync" => {
+                        let _ = app.emit("tray://sync", ());
+                    }
+                    "pause" => {
+                        if let Some(st) = app.try_state::<AppState>() {
+                            let paused = !st.tracker.is_paused();
+                            st.tracker.set_paused(app, &st.db, paused);
+                            let _ = app.emit("tracker://paused", paused);
+                        }
+                    }
+                    "settings" => {
+                        show_main(app);
+                        let _ = app.emit("tray://settings", ());
                     }
                     "quit" => quit(app),
                     _ => {}
@@ -134,7 +161,7 @@ pub fn run() {
 
             let tracker: tracker::Handle = Arc::new(tracker::Tracker::default());
             let http = reqwest::Client::builder()
-                .user_agent(concat!("VoChtoIgrat/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("Playvia/", env!("CARGO_PKG_VERSION")))
                 .timeout(std::time::Duration::from_secs(20))
                 .build()?;
             app.manage(AppState {
@@ -144,7 +171,7 @@ pub fn run() {
                 http,
                 tracker: tracker.clone(),
                 start_minimized,
-                tray_items: Mutex::new(vec![open_i, random_i, quit_i]),
+                tray_items: Mutex::new(vec![open_i, random_i, session_i, rescan_i, sync_i, pause_i, settings_i, quit_i]),
             });
             tracker::spawn(handle, tracker);
             Ok(())
@@ -196,6 +223,10 @@ pub fn run() {
             commands::restore_db,
             commands::wipe_data,
             commands::set_tray_labels,
+            commands::set_tracking,
+            commands::tracking_paused,
+            commands::http_json,
+            commands::steam_login,
         ])
         .build(tauri::generate_context!())
         .expect("error while building application");

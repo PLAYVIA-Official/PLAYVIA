@@ -67,10 +67,39 @@ export const useMetaProgress = create<MetaState>(() => ({ total: 0, done: 0, run
 let metaQueue: string[] = [];
 let metaRunning = false;
 
+/**
+ * Источники по порядку: Steam Store / CDN → SteamGridDB (ключ) → RAWG (ключ).
+ * Соответствие проверяется по SteamAppID, точному названию и году выхода.
+ */
 export async function fetchMetaFor(g: Game, force = false): Promise<boolean> {
   const s = useSettings.getState().library;
-  const meta = await api.fetchMetadata(g.name, g.steamAppid ?? null, currentLang(), s.sgdbKey || null);
+  let meta = await api.fetchMetadata(g.name, g.steamAppid ?? null, currentLang(), s.sgdbKey || null);
   const cur = useLibrary.getState().games.find((x) => x.id === g.id) ?? g;
+  if (useSettings.getState().accounts.rawgKey && (!meta || !meta.heroUrls.length || !meta.description || !meta.genres.length)) {
+    try {
+      const { matchGame, gameDetails } = await import('./rawg');
+      const r = await matchGame(g.name, cur.releaseYear ?? meta?.releaseYear ?? null);
+      if (r) {
+        const d = !meta?.description ? await gameDetails(r.id).catch(() => null) : null;
+        meta = {
+          steamAppid: meta?.steamAppid ?? null,
+          name: meta?.name ?? r.name,
+          description: meta?.description ?? d?.description_raw?.split('\n')[0]?.slice(0, 600) ?? null,
+          genres: meta?.genres.length ? meta.genres : r.genres.map((x) => x.name),
+          tags: meta?.tags ?? [],
+          releaseYear: meta?.releaseYear ?? (r.released ? Number(r.released.slice(0, 4)) : null),
+          developer: meta?.developer ?? d?.developers?.[0]?.name ?? null,
+          coverUrls: meta?.coverUrls ?? [],
+          heroUrls: [...(meta?.heroUrls ?? []), ...(r.background_image ? [r.background_image] : [])],
+          logoUrls: meta?.logoUrls ?? [],
+          storeUrl: meta?.storeUrl ?? null,
+        };
+        await useLibrary.getState().patch(g.id, { rawgId: r.id });
+      }
+    } catch {
+      /* RAWG is optional */
+    }
+  }
   if (!meta) {
     if (navigator.onLine) await useLibrary.getState().patch(g.id, { metaStatus: 'notfound' });
     return false;

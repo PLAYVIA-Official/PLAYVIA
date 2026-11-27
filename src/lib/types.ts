@@ -45,7 +45,16 @@ export interface Game {
   metaStatus: 'none' | 'ok' | 'notfound' | 'manual';
   userEdited: boolean;
   storeUrl?: string | null;
+  platformPlaytimeAt?: number | null;
+  status?: GameStatus | null;
+  rating?: number | null;
+  notes?: string | null;
+  hidden?: boolean;
+  rawgId?: number | null;
+  processName?: string | null;
 }
+
+export type GameStatus = 'want' | 'playing' | 'completed' | 'dropped' | 'paused' | 'loved';
 
 export interface Detected {
   id: string;
@@ -62,6 +71,7 @@ export interface Detected {
   platformPlaytime: number;
   lastPlayed?: number | null;
   needsReview: boolean;
+  ownedOnly?: boolean;
 }
 
 export interface PlatformInfo {

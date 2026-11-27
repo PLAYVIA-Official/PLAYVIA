@@ -84,8 +84,27 @@ pub fn games_import(
             removed.remove(&d.id);
         }
         match by_id.get_mut(&d.id) {
+            Some(g) if d.owned_only => {
+                // Account data: only enrich, never touch install state or paths.
+                if g.steam_appid.is_none() {
+                    g.steam_appid = d.steam_appid;
+                }
+                if d.platform_playtime > 0 && d.platform_playtime != g.platform_playtime {
+                    g.platform_playtime = d.platform_playtime;
+                    g.platform_playtime_at = Some(t);
+                }
+                g.last_played = match (g.last_played, d.last_played) {
+                    (Some(a), Some(b)) => Some(a.max(b)),
+                    (a, b) => a.or(b),
+                };
+                touched.push(g.clone());
+                updated += 1;
+            }
             Some(g) => {
                 g.installed = d.installed;
+                if d.platform_playtime > g.platform_playtime {
+                    g.platform_playtime_at = Some(t);
+                }
                 if !g.user_edited {
                     g.install_dir = d.install_dir.or(g.install_dir.take());
                     g.exe_path = d.exe_path.or(g.exe_path.take());
@@ -118,6 +137,7 @@ pub fn games_import(
                     installed: d.installed,
                     steam_appid: d.steam_appid,
                     platform_playtime: d.platform_playtime,
+                    platform_playtime_at: (d.platform_playtime > 0).then_some(t),
                     last_played: d.last_played,
                     added_at: t,
                     meta_status: "none".into(),
@@ -475,6 +495,7 @@ pub fn wipe_data(state: State<'_, AppState>) -> R<()> {
     Ok(())
 }
 
+/// Tray items, in order: open, random, session, rescan, sync, pause, settings, quit.
 #[tauri::command]
 pub fn set_tray_labels(state: State<'_, AppState>, labels: Vec<String>) -> R<()> {
     let items = state.tray_items.lock().unwrap_or_else(|x| x.into_inner());
@@ -482,4 +503,153 @@ pub fn set_tray_labels(state: State<'_, AppState>, labels: Vec<String>) -> R<()>
         item.set_text(label).map_err(e)?;
     }
     Ok(())
+}
+
+// ---------------- background tracking ----------------
+
+#[tauri::command]
+pub fn set_tracking(app: AppHandle, state: State<'_, AppState>, enabled: bool) -> bool {
+    state.tracker.set_paused(&app, &state.db, !enabled);
+    let _ = app.emit("tracker://paused", !enabled);
+    enabled
+}
+
+#[tauri::command]
+pub fn tracking_paused(state: State<'_, AppState>) -> bool {
+    state.tracker.is_paused()
+}
+
+// ---------------- web APIs (allow-listed) ----------------
+
+/// Only these hosts can be reached through `http_json`. Keys are passed by the
+/// UI from local settings; nothing secret is embedded in the app.
+const API_HOSTS: &[&str] = &[
+    "api.steampowered.com",
+    "store.steampowered.com",
+    "steamcommunity.com",
+    "api.rawg.io",
+    "www.steamgriddb.com",
+];
+
+#[tauri::command]
+pub async fn http_json(state: State<'_, AppState>, url: String, bearer: Option<String>) -> R<Value> {
+    let parsed = reqwest::Url::parse(&url).map_err(e)?;
+    let host = parsed.host_str().unwrap_or("").to_string();
+    if parsed.scheme() != "https" || !API_HOSTS.contains(&host.as_str()) {
+        return Err(format!("HOST_NOT_ALLOWED: {host}"));
+    }
+    let mut req = state.http.get(parsed);
+    if let Some(b) = bearer.filter(|b| !b.is_empty()) {
+        req = req.bearer_auth(b);
+    }
+    let resp = req.send().await.map_err(|err| format!("NETWORK: {err}"))?;
+    let status = resp.status();
+    if !status.is_success() {
+        return Err(format!("HTTP {}", status.as_u16()));
+    }
+    resp.json::<Value>().await.map_err(|err| format!("BAD_JSON: {err}"))
+}
+
+// ---------------- Steam OpenID sign-in ----------------
+
+/// Signs in through the official Steam OpenID page in the user's browser.
+/// The app never sees the password; it only receives the SteamID64,
+/// which is verified directly with Steam (check_authentication).
+#[tauri::command]
+pub async fn steam_login(state: State<'_, AppState>) -> R<String> {
+    use std::io::{Read, Write};
+    use std::time::{Duration, Instant};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").map_err(e)?;
+    let port = listener.local_addr().map_err(e)?.port();
+    let return_to = format!("http://127.0.0.1:{port}/steam-callback");
+    let realm = format!("http://127.0.0.1:{port}/");
+    const SELECT: &str = "http://specs.openid.net/auth/2.0/identifier_select";
+    let mut login = reqwest::Url::parse("https://steamcommunity.com/openid/login").map_err(e)?;
+    login
+        .query_pairs_mut()
+        .append_pair("openid.ns", "http://specs.openid.net/auth/2.0")
+        .append_pair("openid.mode", "checkid_setup")
+        .append_pair("openid.return_to", &return_to)
+        .append_pair("openid.realm", &realm)
+        .append_pair("openid.identity", SELECT)
+        .append_pair("openid.claimed_id", SELECT);
+    tauri_plugin_opener::open_url(login.to_string(), None::<&str>).map_err(e)?;
+
+    let query = tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        listener.set_nonblocking(true).map_err(e)?;
+        let deadline = Instant::now() + Duration::from_secs(300);
+        loop {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let _ = stream.set_nonblocking(false);
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let mut buf = vec![0u8; 16384];
+                    let n = stream.read(&mut buf).unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]).to_string();
+                    let path = req.lines().next().unwrap_or("").split_whitespace().nth(1).unwrap_or("").to_string();
+                    if !path.starts_with("/steam-callback") {
+                        let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                        continue;
+                    }
+                    let body = "<!doctype html><html lang=ru><meta charset=utf-8><title>Playvia</title>\
+<body style=\"margin:0;background:#101014;color:#f5f5f5;font-family:Segoe UI,sans-serif;display:grid;place-items:center;height:100vh\">\
+<div style=\"text-align:center\"><h2 style=\"font-weight:600\">Steam подключён / Steam connected</h2>\
+<p style=\"color:#9696a3\">Эту вкладку можно закрыть и вернуться в приложение.<br>You can close this tab and return to the app.</p></div></body></html>";
+                    let _ = stream.write_all(
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                            body.len(),
+                            body
+                        )
+                        .as_bytes(),
+                    );
+                    return Ok(path.splitn(2, '?').nth(1).unwrap_or("").to_string());
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                    if Instant::now() > deadline {
+                        return Err("TIMEOUT".into());
+                    }
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+                Err(err) => return Err(err.to_string()),
+            }
+        }
+    })
+    .await
+    .map_err(e)??;
+
+    let cb = reqwest::Url::parse(&format!("http://localhost/?{query}")).map_err(e)?;
+    let mut pairs: Vec<(String, String)> = cb.query_pairs().map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+    let get = |k: &str, p: &Vec<(String, String)>| p.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
+    if get("openid.mode", &pairs).as_deref() != Some("id_res") {
+        return Err("CANCELLED".into());
+    }
+    if get("openid.return_to", &pairs).as_deref() != Some(return_to.as_str()) {
+        return Err("INVALID".into());
+    }
+    let claimed = get("openid.claimed_id", &pairs).unwrap_or_default();
+    let steamid = claimed.trim_start_matches("https://steamcommunity.com/openid/id/").to_string();
+    if steamid.len() != 17 || !steamid.chars().all(|c| c.is_ascii_digit()) {
+        return Err("INVALID".into());
+    }
+    for p in pairs.iter_mut() {
+        if p.0 == "openid.mode" {
+            p.1 = "check_authentication".into();
+        }
+    }
+    let verdict = state
+        .http
+        .post("https://steamcommunity.com/openid/login")
+        .form(&pairs)
+        .send()
+        .await
+        .map_err(e)?
+        .text()
+        .await
+        .map_err(e)?;
+    if !verdict.contains("is_valid:true") {
+        return Err("INVALID".into());
+    }
+    Ok(steamid)
 }

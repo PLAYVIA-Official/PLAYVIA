@@ -5,7 +5,7 @@ import { useT } from '@/i18n';
 import { useLibrary } from '@/store/library';
 import { useSettings, ALL_PLATFORMS } from '@/store/settings';
 import { ask, askText, useUi } from '@/store/ui';
-import { openGame } from '@/store/router';
+import { openGame, useRouter } from '@/store/router';
 import { Page, PageHeader } from '@/ui/Page';
 import { Button } from '@/ui/Button';
 import { SearchInput, Segmented, Select } from '@/ui/Controls';
@@ -145,8 +145,13 @@ function ListView({ games }: { games: Game[] }) {
   );
 }
 
-export function LibraryPage({ favoritesOnly = false }: { favoritesOnly?: boolean }) {
+export type LibraryPreset = 'all' | 'installed' | 'uninstalled' | 'favorites';
+
+export function LibraryPage({ preset = 'all' }: { preset?: LibraryPreset }) {
   const { t } = useT();
+  const favoritesOnly = preset === 'favorites';
+  const routeCollection = useRouter((s) => s.route.params?.collection);
+  const [showHidden, setShowHidden] = useState(false);
   const games = useLibrary((s) => s.games);
   const collections = useLibrary((s) => s.collections);
   const saveCollections = useLibrary((s) => s.saveCollections);
@@ -158,7 +163,11 @@ export function LibraryPage({ favoritesOnly = false }: { favoritesOnly?: boolean
   const [q, setQ] = useState('');
   const [platforms, setPlatforms] = useState<PlatformId[]>([]);
   const [genres, setGenres] = useState<string[]>([]);
-  const [col, setCol] = useState<string>('all');
+  const [col, setCol] = useState<string>(routeCollection ?? 'all');
+  useEffect(() => {
+    if (routeCollection) setCol(routeCollection);
+  }, [routeCollection]);
+  const hiddenCount = useMemo(() => games.filter((g) => g.hidden).length, [games]);
 
   const allGenres = useMemo(() => [...new Set(games.flatMap((g) => g.genres))].sort((a, b) => a.localeCompare(b)), [games]);
   const presentPlatforms = useMemo(() => ALL_PLATFORMS.concat('manual').filter((p) => games.some((g) => g.platform === p)), [games]);
@@ -168,7 +177,10 @@ export function LibraryPage({ favoritesOnly = false }: { favoritesOnly?: boolean
     const ql = q.toLowerCase();
     const colSet = col !== 'all' ? new Set(collections.find((c) => c.id === col)?.gameIds ?? []) : null;
     const out = games.filter((g) => {
+      if (g.hidden && !showHidden) return false;
       if (favoritesOnly && !g.favorite) return false;
+      if (preset === 'installed' && !g.installed) return false;
+      if (preset === 'uninstalled' && g.installed) return false;
       if (colSet && !colSet.has(g.id)) return false;
       if (lib.status === 'installed' && !g.installed) return false;
       if (lib.status === 'notInstalled' && g.installed) return false;
@@ -186,7 +198,7 @@ export function LibraryPage({ favoritesOnly = false }: { favoritesOnly?: boolean
       return a.name.localeCompare(b.name);
     });
     return out;
-  }, [games, q, platforms, genres, col, collections, lib.status, lib.sort, favoritesOnly, pt]);
+  }, [games, q, platforms, genres, col, collections, lib.status, lib.sort, favoritesOnly, preset, showHidden, pt]);
 
   const filtered = q || platforms.length || genres.length || lib.status !== 'all';
   const reset = () => {
@@ -199,11 +211,18 @@ export function LibraryPage({ favoritesOnly = false }: { favoritesOnly?: boolean
   return (
     <Page wide>
       <PageHeader
-        title={favoritesOnly ? t('nav.favorites') : t('library.title')}
-        subtitle={t('library.count', { n: list.length, total: favoritesOnly ? games.filter((g) => g.favorite).length : games.length })}
+        title={preset === 'favorites' ? t('nav.favorites') : preset === 'installed' ? t('nav2.installed') : preset === 'uninstalled' ? t('nav2.uninstalled') : t('nav2.library')}
+        subtitle={
+          preset === 'uninstalled' ? t('lib2.uninstalledHint', { n: list.length }) : t('library.count', { n: list.length, total: games.filter((g) => !g.hidden || showHidden).length })
+        }
         actions={
           !favoritesOnly && (
             <>
+              {hiddenCount > 0 && (
+                <Button variant="ghost" onClick={() => setShowHidden(!showHidden)}>
+                  {showHidden ? t('lib2.hideHidden') : t('lib2.showHidden', { n: hiddenCount })}
+                </Button>
+              )}
               <Button icon={<FolderSearch size={16} />} onClick={() => useUi.getState().setScanOpen(true)}>
                 {t('library.scan')}
               </Button>

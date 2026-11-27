@@ -67,6 +67,12 @@ export const api = {
   restoreDb: (path: string) => invoke<void>('restore_db', { path }),
   wipeData: () => invoke<void>('wipe_data'),
   setTrayLabels: (labels: string[]) => invoke<void>('set_tray_labels', { labels }),
+  setTracking: (enabled: boolean) => invoke<boolean>('set_tracking', { enabled }),
+  trackingPaused: () => invoke<boolean>('tracking_paused'),
+  /** GET JSON from an allow-listed API host (Steam, RAWG, SteamGridDB) through the Rust side (no CORS issues). */
+  httpJson: <T = unknown>(url: string, bearer?: string) => invoke<T>('http_json', { url, bearer: bearer ?? null }),
+  /** Official Steam OpenID sign-in in the user's browser; resolves with SteamID64. */
+  steamLogin: () => invoke<string>('steam_login'),
 };
 
 export const fileSrc = (path?: string | null) => (path && path !== 'none' ? convertFileSrc(path) : null);

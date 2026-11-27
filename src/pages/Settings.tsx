@@ -19,8 +19,21 @@ import {
   Trash2,
   Volume2,
   Play,
+  Plug,
+  MonitorDown,
+  RefreshCw,
+  BarChart3,
+  Swords,
+  Bell,
+  Download,
+  Heart,
   type LucideIcon,
 } from 'lucide-react';
+import { PlatformsPanel } from '@/features/platforms/PlatformsPanel';
+import { syncAll, useSync } from '@/lib/sync';
+import AboutPage, { checkForUpdates } from './About';
+import { useUi } from '@/store/ui';
+import { LINKS } from '@/store/settings';
 import { useT, type TKey } from '@/i18n';
 import { useSettings, ACCENTS, DEFAULT_HOTKEYS, ALL_PLATFORMS, type HotkeyAction, type RouteName, type ThemeSetting } from '@/store/settings';
 import { useLibrary } from '@/store/library';
@@ -32,22 +45,46 @@ import { queueMetadata } from '@/lib/media';
 import { sound } from '@/lib/sound';
 import { cls, fmtBytes } from '@/lib/format';
 import { comboFromEvent } from '@/layout/effects';
-import { Logo } from '@/layout/Logo';
 import { Button, IconButton } from '@/ui/Button';
 import { Card, Kbd } from '@/ui/Feedback';
 import { Input, Radio, Segmented, Select, Slider, Toggle } from '@/ui/Controls';
 import type { Collection, Game } from '@/lib/types';
 
-type Section = 'general' | 'appearance' | 'language' | 'sound' | 'roulette' | 'library' | 'controls' | 'data' | 'about';
+type Section =
+  | 'general'
+  | 'appearance'
+  | 'platforms'
+  | 'library'
+  | 'background'
+  | 'sync'
+  | 'stats'
+  | 'challenges'
+  | 'roulette'
+  | 'notifications'
+  | 'sound'
+  | 'language'
+  | 'controls'
+  | 'data'
+  | 'updates'
+  | 'support'
+  | 'about';
 const SECTIONS: { id: Section; icon: LucideIcon }[] = [
   { id: 'general', icon: Settings2 },
   { id: 'appearance', icon: Palette },
-  { id: 'language', icon: Globe },
-  { id: 'sound', icon: Volume2 },
-  { id: 'roulette', icon: Dices },
+  { id: 'platforms', icon: Plug },
   { id: 'library', icon: Library },
+  { id: 'background', icon: MonitorDown },
+  { id: 'sync', icon: RefreshCw },
+  { id: 'stats', icon: BarChart3 },
+  { id: 'challenges', icon: Swords },
+  { id: 'roulette', icon: Dices },
+  { id: 'notifications', icon: Bell },
+  { id: 'sound', icon: Volume2 },
+  { id: 'language', icon: Globe },
   { id: 'controls', icon: Keyboard },
   { id: 'data', icon: Database },
+  { id: 'updates', icon: Download },
+  { id: 'support', icon: Heart },
   { id: 'about', icon: Info },
 ];
 
@@ -117,38 +154,8 @@ function useGamepadName() {
   return name;
 }
 
-function cmpVersion(a: string, b: string) {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
-  for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
-  return 0;
-}
-
-const CHANGELOG = [
-  { v: '1.0.0', ru: 'Первый выпуск: библиотека, 11 платформ, рулетка в 6 режимах, статистика, итоги, достижения, челленджи, совместная рулетка.', en: 'First release: library, 11 platforms, roulette with 6 modes, stats, wrapped, achievements, challenges, group roulette.' },
-];
-
-const LICENSES: [string, string][] = [
-  ['Tauri', 'MIT / Apache-2.0'],
-  ['React', 'MIT'],
-  ['Motion', 'MIT'],
-  ['Lucide', 'ISC'],
-  ['Simple Icons', 'CC0-1.0'],
-  ['Inter (Fontsource)', 'OFL-1.1'],
-  ['Zustand', 'MIT'],
-  ['TanStack Virtual', 'MIT'],
-  ['html-to-image', 'MIT'],
-  ['Tailwind CSS', 'MIT'],
-  ['rusqlite / SQLite', 'MIT / Public Domain'],
-  ['sysinfo', 'MIT'],
-  ['reqwest', 'MIT / Apache-2.0'],
-  ['serde', 'MIT / Apache-2.0'],
-  ['winreg', 'MIT'],
-  ['roxmltree', 'MIT / Apache-2.0'],
-];
-
 export default function SettingsPage({ section: initial }: { section?: string }) {
-  const { t, l } = useT();
+  const { t } = useT();
   const s = useSettings();
   const games = useLibrary((x) => x.games);
   const app = useApp();
@@ -232,20 +239,11 @@ export default function SettingsPage({ section: initial }: { section?: string })
     toast({ kind: 'success', title: t('settings.library.cacheCleared') });
   };
   const checkUpdates = async () => {
-    if (!s.updateUrl.trim()) return toast({ kind: 'info', title: t('settings.about.notConfigured') });
     setChecking(true);
-    try {
-      const res = await fetch(s.updateUrl.trim(), { cache: 'no-store' });
-      const j = (await res.json()) as { version?: string; url?: string };
-      if (j.version && cmpVersion(j.version.replace(/^v/, ''), app.version) > 0) {
-        toast({ kind: 'success', title: t('settings.about.available', { v: j.version }), action: j.url ? { label: t('common.open'), run: () => void api.openExternal(j.url!) } : undefined });
-      } else toast({ kind: 'success', title: t('settings.about.upToDate') });
-    } catch (e) {
-      toast({ kind: 'error', title: errText(e) });
-    } finally {
-      setChecking(false);
-    }
+    await checkForUpdates(app.version, t);
+    setChecking(false);
   };
+  const syncState = useSync();
 
   const pickSound = async (key: 'tickSound' | 'winSound') => {
     const f = await open({ filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'flac', 'm4a'] }] });
@@ -284,12 +282,17 @@ export default function SettingsPage({ section: initial }: { section?: string })
       </aside>
 
       <div className="min-w-0 flex-1 px-8 py-6">
-        <div className="max-w-[760px]">
-          <h2 className="t-title mb-6">{t(`settings.sections.${section}`)}</h2>
+        <div className={section === 'platforms' || section === 'about' ? 'max-w-[1100px]' : 'max-w-[760px]'}>
+          {section !== 'about' && <h2 className="t-title mb-6">{t(`settings.sections.${section}`)}</h2>}
 
-          {section === 'general' && (
+          {section === 'platforms' && <PlatformsPanel />}
+
+          {section === 'background' && (
             <>
               <Group>
+                <Row label={t('bg.enabled')} hint={t('bg.enabledHint')}>
+                  <Toggle checked={s.closeBehavior === 'tray'} onChange={(v) => s.set({ closeBehavior: v ? 'tray' : 'exit' })} />
+                </Row>
                 <Row label={t('settings.general.autostart')}>
                   <Toggle
                     checked={autostart}
@@ -307,6 +310,160 @@ export default function SettingsPage({ section: initial }: { section?: string })
                 <Row label={t('settings.general.startMinimized')} hint={t('settings.general.startMinimizedHint')}>
                   <Toggle checked={s.startMinimized} onChange={(v) => s.set({ startMinimized: v })} />
                 </Row>
+                <Row label={t('bg.track')} hint={t('bg.trackHint')}>
+                  <Toggle
+                    checked={s.background.trackSessions}
+                    onChange={(v) => {
+                      s.set({ background: { trackSessions: v } });
+                      void api.setTracking(v);
+                    }}
+                  />
+                </Row>
+                <Row label={t('bg.autoSync')}>
+                  <Toggle checked={s.background.autoSync} onChange={(v) => s.set({ background: { autoSync: v } })} />
+                </Row>
+                <Row label={t('bg.frequency')}>
+                  <Select
+                    className="w-[200px]"
+                    value={String(s.background.syncMinutes)}
+                    onChange={(v) => s.set({ background: { syncMinutes: Number(v) } })}
+                    options={[30, 60, 180, 360, 720, 1440].map((n) => ({ value: String(n), label: n < 60 ? t('bg.everyMin', { n }) : t('bg.everyHours', { n: n / 60 }) }))}
+                  />
+                </Row>
+                <Row label={t('bg.autoDetect')}>
+                  <Toggle checked={s.library.autoScan} onChange={(v) => s.set({ library: { autoScan: v } })} />
+                </Row>
+                <Row label={t('bg.achNotify')}>
+                  <Toggle checked={s.notify.achievements} onChange={(v) => s.set({ notify: { achievements: v } })} />
+                </Row>
+                <Row label={t('bg.pauseHeavy')} hint={t('bg.pauseHeavyHint')}>
+                  <Toggle checked={s.background.pauseHeavyWhilePlaying} onChange={(v) => s.set({ background: { pauseHeavyWhilePlaying: v } })} />
+                </Row>
+              </Group>
+              <p className="t-small px-1 text-fg-3">{t('bg.note')}</p>
+            </>
+          )}
+
+          {section === 'sync' && (
+            <>
+              <Group>
+                <Row label={t('sync.all')} hint={syncState.lastSync ? t('sync.last', { ago: new Date(syncState.lastSync * 1000).toLocaleString() }) : t('common.never')}>
+                  <Button variant="primary" size="sm" loading={syncState.running} onClick={() => void syncAll()}>
+                    {t('sync.now')}
+                  </Button>
+                </Row>
+                <Row label={t('bg.autoSync')}>
+                  <Toggle checked={s.background.autoSync} onChange={(v) => s.set({ background: { autoSync: v } })} />
+                </Row>
+                <Row label={t('bg.frequency')}>
+                  <Select
+                    className="w-[200px]"
+                    value={String(s.background.syncMinutes)}
+                    onChange={(v) => s.set({ background: { syncMinutes: Number(v) } })}
+                    options={[30, 60, 180, 360, 720, 1440].map((n) => ({ value: String(n), label: n < 60 ? t('bg.everyMin', { n }) : t('bg.everyHours', { n: n / 60 }) }))}
+                  />
+                </Row>
+              </Group>
+              <Group title={t('sync.keys')}>
+                <Row label={t('catalog.keyLabel')} hint={t('sync.rawgHint')} column>
+                  <Input type="password" autoComplete="off" value={s.accounts.rawgKey} onChange={(e) => s.set({ accounts: { rawgKey: e.target.value.trim() } })} placeholder="••••••••" />
+                </Row>
+                <Row label={t('settings.library.sgdb')} hint={t('settings.library.sgdbHint')} column>
+                  <Input type="password" autoComplete="off" value={s.library.sgdbKey} onChange={(e) => s.set({ library: { sgdbKey: e.target.value.trim() } })} placeholder="••••••••" />
+                </Row>
+                <div className="px-5 py-3">
+                  <Button size="sm" variant="ghost" onClick={() => setSection('platforms')}>
+                    {t('steam.key')} → {t('settings.sections.platforms')}
+                  </Button>
+                </div>
+              </Group>
+              <p className="t-small px-1 text-fg-3">{t('sync.keysPrivacy')}</p>
+            </>
+          )}
+
+          {section === 'stats' && (
+            <Group>
+              <Row label={t('bg.track')} hint={t('stats2.collectHint')}>
+                <Toggle
+                  checked={s.background.trackSessions}
+                  onChange={(v) => {
+                    s.set({ background: { trackSessions: v } });
+                    void api.setTracking(v);
+                  }}
+                />
+              </Row>
+              <Row label={t('stats2.sessions')}>
+                <Button size="sm" onClick={() => go('sessions')}>
+                  {t('common.open')}
+                </Button>
+              </Row>
+              <Row label={t('stats2.reconcile')} hint={t('stats2.reconcileHint')}>
+                {null}
+              </Row>
+            </Group>
+          )}
+
+          {section === 'challenges' && (
+            <Group>
+              <Row label={t('ch.difficulty')}>
+                <Select
+                  className="w-[200px]"
+                  value={s.challenges.difficulty}
+                  onChange={(v) => s.set({ challenges: { difficulty: v } })}
+                  options={(['easy', 'normal', 'hard', 'extreme', 'random'] as const).map((d) => ({ value: d, label: t(`ch.diff.${d}`) }))}
+                />
+              </Row>
+              <Row label={t('set2.avoidRepeats')}>
+                <Toggle checked={s.challenges.avoidRepeats} onChange={(v) => s.set({ challenges: { avoidRepeats: v } })} />
+              </Row>
+              <Row label={t('set2.kbInfo')} hint={t('set2.kbInfoHint')}>
+                {null}
+              </Row>
+            </Group>
+          )}
+
+          {section === 'notifications' && (
+            <Group>
+              <Row label={t('settings.general.notifications')} hint={t('settings.general.notificationsHint')}>
+                <Toggle checked={s.notifications} onChange={(v) => s.set({ notifications: v })} />
+              </Row>
+              {(['achievements', 'sessions', 'sync', 'newGames'] as const).map((k) => (
+                <Row key={k} label={t(`set2.notify.${k}`)}>
+                  <Toggle checked={s.notify[k]} onChange={(v) => s.set({ notify: { [k]: v } })} />
+                </Row>
+              ))}
+            </Group>
+          )}
+
+          {section === 'updates' && (
+            <Group>
+              <Row label={t('settings.about.version', { v: app.version })} hint={t('set2.updatesHint')}>
+                <Button size="sm" variant="primary" loading={checking} onClick={checkUpdates}>
+                  {t('settings.about.check')}
+                </Button>
+              </Row>
+              <Row label="GitHub Releases">
+                <Button size="sm" onClick={() => void api.openExternal(LINKS.releases)}>
+                  {t('common.open')}
+                </Button>
+              </Row>
+            </Group>
+          )}
+
+          {section === 'support' && (
+            <Card className="p-6">
+              <p className="mb-4 text-fg-2">{t('donate.text')}</p>
+              <Button variant="primary" icon={<Heart size={16} fill="currentColor" />} onClick={() => useUi.getState().setDonateOpen(true)}>
+                {t('donate.cta')}
+              </Button>
+            </Card>
+          )}
+
+          {section === 'about' && <AboutPage />}
+
+          {section === 'general' && (
+            <>
+              <Group>
                 <Row label={t('settings.general.closeBehavior')}>
                   <Segmented value={s.closeBehavior} onChange={(v) => s.set({ closeBehavior: v })} options={[{ value: 'tray', label: t('settings.general.closeTray') }, { value: 'exit', label: t('settings.general.closeExit') }]} />
                 </Row>
@@ -315,9 +472,6 @@ export default function SettingsPage({ section: initial }: { section?: string })
                 </Row>
                 <Row label={t('settings.general.startPage')}>
                   <Select className="w-[200px]" value={s.startPage} onChange={(v) => s.set({ startPage: v })} options={START_PAGES.map((p) => ({ value: p, label: t(navKey(p)) }))} />
-                </Row>
-                <Row label={t('settings.general.notifications')} hint={t('settings.general.notificationsHint')}>
-                  <Toggle checked={s.notifications} onChange={(v) => s.set({ notifications: v })} />
                 </Row>
               </Group>
             </>
@@ -596,47 +750,6 @@ export default function SettingsPage({ section: initial }: { section?: string })
             </>
           )}
 
-          {section === 'about' && (
-            <>
-              <Card className="mb-6 flex items-center gap-5 p-6">
-                <Logo size={64} />
-                <div className="min-w-0 flex-1">
-                  <div className="t-h">{t('app.name')}</div>
-                  <div className="text-fg-2">{t('settings.about.version', { v: app.version })}</div>
-                  <p className="t-small mt-1 text-fg-3">{t('settings.about.description')}</p>
-                </div>
-                <Button loading={checking} onClick={checkUpdates}>
-                  {checking ? t('settings.about.checking') : t('settings.about.check')}
-                </Button>
-              </Card>
-              <Group>
-                <Row label={t('settings.about.updateUrl')} column>
-                  <Input value={s.updateUrl} onChange={(e) => s.set({ updateUrl: e.target.value })} placeholder="https://…/latest.json" />
-                </Row>
-              </Group>
-              <Group title={t('settings.about.changelog')}>
-                {CHANGELOG.map((c) => (
-                  <Row key={c.v} label={c.v} hint={l({ ru: c.ru, en: c.en })}>
-                    {null}
-                  </Row>
-                ))}
-              </Group>
-              <Group title={t('settings.about.tech')}>
-                <div className="p-4 text-fg-2">Tauri 2 · Rust · React 18 · TypeScript · Tailwind CSS 4 · Motion · SQLite · WebView2 · Lucide · Inter</div>
-              </Group>
-              <Group title={t('settings.about.licenses')}>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 p-4">
-                  {LICENSES.map(([n, lic]) => (
-                    <div key={n} className="flex justify-between gap-3 text-sm">
-                      <span>{n}</span>
-                      <span className="text-fg-3">{lic}</span>
-                    </div>
-                  ))}
-                </div>
-              </Group>
-              <p className="t-small px-1 text-fg-3">{t('settings.about.disclaimer')}</p>
-            </>
-          )}
         </div>
       </div>
     </div>

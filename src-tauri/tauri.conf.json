@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Во что играть",
-  "mainBinaryName": "vo-chto-igrat",
-  "version": "1.0.0",
+  "productName": "Playvia",
+  "mainBinaryName": "playvia",
+  "version": "1.1.0",
   "identifier": "app.vochtoigrat.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Во что играть?",
+        "title": "Playvia",
         "width": 1360,
         "height": 840,
         "minWidth": 1024,
@@ -28,7 +28,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob:; media-src 'self' asset: http://asset.localhost https://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost ws: wss: https:",
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob: https://media.rawg.io https://*.steamstatic.com https://steamcdn-a.akamaihd.net https://cdn2.steamgriddb.com; media-src 'self' asset: http://asset.localhost https://asset.localhost data: blob: https://steamcdn-a.akamaihd.net https://*.steamstatic.com https://media.rawg.io; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost ws: wss: https:",
       "assetProtocol": {
         "enable": true,
         "scope": ["$APPLOCALDATA/**"]
@@ -38,11 +38,11 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "msi"],
-    "publisher": "Vo Chto Igrat",
-    "copyright": "© 2026 Vo Chto Igrat",
+    "publisher": "Playvia",
+    "copyright": "© 2026 Playvia",
     "category": "Game",
     "shortDescription": "Игровой лаунчер, библиотека и рулетка",
-    "longDescription": "Во что играть? — объединяет игры из Steam, Epic Games, Xbox, GOG и других платформ, помогает выбрать игру рулеткой и считает реальное игровое время.",
+    "longDescription": "Playvia — объединяет игры из Steam, Epic Games, Xbox, GOG и других платформ, помогает выбрать игру рулеткой и считает реальное игровое время.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

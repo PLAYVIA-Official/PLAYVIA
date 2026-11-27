@@ -2,26 +2,49 @@ import { create } from 'zustand';
 import type { PlatformId, GameTag } from '@/lib/types';
 
 export type ThemeSetting = 'dark' | 'light' | 'amoled' | 'system';
-export type RouletteMode = 'classic' | 'wheel' | 'quick' | 'battle' | 'time' | 'surprise';
+export type RouletteMode = 'classic' | 'wheel' | 'quick' | 'battle' | 'time' | 'surprise' | 'gamechallenge';
 export type RouteName =
   | 'home'
   | 'library'
+  | 'installed'
+  | 'uninstalled'
+  | 'catalog'
+  | 'catalogGame'
+  | 'wishlist'
+  | 'collections'
   | 'roulette'
   | 'friends'
+  | 'together'
   | 'favorites'
   | 'challenges'
   | 'stats'
+  | 'sessions'
   | 'wrapped'
   | 'history'
   | 'achievements'
+  | 'gameAchievements'
   | 'settings'
   | 'profile'
   | 'platforms'
+  | 'about'
   | 'game';
+
+export type RouletteSource =
+  | 'installed'
+  | 'uninstalled'
+  | 'library'
+  | 'catalog'
+  | 'favorites'
+  | 'free'
+  | 'indie'
+  | 'dusty'
+  | 'never'
+  | 'achievements';
 
 export type HotkeyAction = 'search' | 'roulette' | 'spin' | 'library' | 'home' | 'settings' | 'sidebar' | 'fullscreen';
 
 export interface RouletteFilters {
+  source: RouletteSource;
   installedOnly: boolean;
   favoritesOnly: boolean;
   tags: GameTag[];
@@ -69,6 +92,18 @@ export interface Settings {
   gamepad: boolean;
   updateUrl: string;
   roomServer: string;
+  background: {
+    trackSessions: boolean;
+    autoSync: boolean;
+    syncMinutes: number;
+    autoDetect: boolean;
+    pauseHeavyWhilePlaying: boolean;
+    closeHintShown: boolean;
+  };
+  notify: { achievements: boolean; sessions: boolean; sync: boolean; newGames: boolean };
+  accounts: { steamId: string; steamKey: string; rawgKey: string };
+  challenges: { difficulty: 'easy' | 'normal' | 'hard' | 'extreme' | 'random'; avoidRepeats: boolean };
+  searchHistory: string[];
 }
 
 export const ALL_PLATFORMS: PlatformId[] = [
@@ -122,6 +157,7 @@ export const DEFAULT_SETTINGS: Settings = {
     tickSound: null,
     winSound: null,
     filters: {
+      source: 'installed',
       installedOnly: true,
       favoritesOnly: false,
       tags: [],
@@ -144,6 +180,27 @@ export const DEFAULT_SETTINGS: Settings = {
   gamepad: true,
   updateUrl: '',
   roomServer: 'ws://localhost:8787',
+  background: {
+    trackSessions: true,
+    autoSync: true,
+    syncMinutes: 60,
+    autoDetect: true,
+    pauseHeavyWhilePlaying: true,
+    closeHintShown: false,
+  },
+  notify: { achievements: true, sessions: true, sync: false, newGames: true },
+  accounts: { steamId: '', steamKey: '', rawgKey: '' },
+  challenges: { difficulty: 'normal', avoidRepeats: true },
+  searchHistory: [],
+};
+
+/** Ссылки проекта. Только реальные адреса. */
+export const LINKS = {
+  donate: 'https://www.donationalerts.com/r/mostiplay',
+  github: 'https://github.com/mostiplay/vo-chto-igrat-windows-',
+  issues: 'https://github.com/mostiplay/vo-chto-igrat-windows-/issues/new',
+  releases: 'https://github.com/mostiplay/vo-chto-igrat-windows-/releases',
+  latestJson: 'https://api.github.com/repos/mostiplay/vo-chto-igrat-windows-/releases/latest',
 };
 
 type Patch<T> = { [K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : Patch<T[K]>) : T[K] };

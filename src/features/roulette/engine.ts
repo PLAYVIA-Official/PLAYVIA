@@ -6,15 +6,47 @@ export interface PoolContext {
   collections: Collection[];
   tempExcluded: Set<string>;
   now: number; // seconds
+  neverPlayed?: (g: Game) => boolean;
+  incompleteAchievements?: (g: Game) => boolean;
 }
+
+const INDIE = ['indie', 'инди'];
 
 export function filterPool(games: Game[], f: RouletteFilters, ctx: PoolContext): Game[] {
   const colIds = f.collections.length
     ? new Set(ctx.collections.filter((c) => f.collections.includes(c.id)).flatMap((c) => c.gameIds))
     : null;
+  const source = f.source ?? (f.installedOnly ? 'installed' : 'library');
   return games.filter((g) => {
-    if (g.rouletteExcluded || ctx.tempExcluded.has(g.id)) return false;
-    if (f.installedOnly && !g.installed) return false;
+    if (g.rouletteExcluded || g.hidden || ctx.tempExcluded.has(g.id)) return false;
+    switch (source) {
+      case 'installed':
+        if (!g.installed) return false;
+        break;
+      case 'uninstalled':
+        if (g.installed) return false;
+        break;
+      case 'favorites':
+        if (!g.favorite) return false;
+        break;
+      case 'free':
+        if (!g.tags.includes('free')) return false;
+        break;
+      case 'indie':
+        if (!g.genres.some((x) => INDIE.some((k) => x.toLowerCase().includes(k)))) return false;
+        break;
+      case 'dusty':
+        if (!g.lastPlayed || ctx.now - g.lastPlayed < 60 * DAY) return false;
+        break;
+      case 'never':
+        if (ctx.neverPlayed && !ctx.neverPlayed(g)) return false;
+        break;
+      case 'achievements':
+        if (ctx.incompleteAchievements && !ctx.incompleteAchievements(g)) return false;
+        break;
+      default:
+        break;
+    }
     if (f.favoritesOnly && !g.favorite) return false;
     if (f.tags.length && !f.tags.every((t) => g.tags.includes(t))) return false;
     if (f.genres.length && !g.genres.some((x) => f.genres.includes(x))) return false;

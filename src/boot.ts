@@ -12,7 +12,9 @@ import { queueMetadata } from '@/lib/media';
 import { fmtDuration } from '@/lib/format';
 import { currentLang, tt } from '@/i18n';
 import { sound } from '@/lib/sound';
-import { runAction } from '@/layout/effects';
+import { updateTray } from '@/layout/effects';
+import { useWishlist } from '@/store/wishlist';
+import { backgroundTick, syncAll, useSync } from '@/lib/sync';
 import type { Detected } from '@/lib/types';
 
 /** Imports newly detected platform games (folder candidates always need review). */
@@ -23,7 +25,7 @@ export async function autoScan() {
   const res = await api.gamesImport(auto, s.platforms);
   await useLibrary.getState().reloadGames();
   queueMetadata(useLibrary.getState().games);
-  if (res.added.length) toast({ kind: 'success', title: tt('library.scanDone', { n: res.added.length }) });
+  if (res.added.length && useSettings.getState().notify.newGames) toast({ kind: 'success', title: tt('library.scanDone', { n: res.added.length }) });
   useProgress.getState().evaluate();
 }
 
@@ -37,7 +39,11 @@ export async function boot() {
   setSettingsPersister((s) => void api.kvSet('settings', s));
   useProfile.getState().hydrate(profile);
   if (!profile) void api.kvSet('profile', { ...useProfile.getState(), set: undefined, hydrate: undefined });
-  await Promise.all([useLibrary.getState().load(), useProgress.getState().hydrate()]);
+  await Promise.all([useLibrary.getState().load(), useProgress.getState().hydrate(), useWishlist.getState().hydrate(), useSync.getState().hydrate()]);
+  // Отслеживание сессий можно отключить в настройках «Фоновая работа»
+  const tracking = useSettings.getState().background.trackSessions;
+  await api.setTracking(tracking).catch(() => undefined);
+  useApp.getState().set({ trackingPaused: !tracking });
   useApp.getState().set({ version: info.version, dataDir: info.dataDir, portable: info.portable, booted: true });
   sound.preloadCustom();
 
@@ -58,19 +64,33 @@ export async function boot() {
   void listen<{ gameId: string }>('tracker://started', (e) => {
     void useLibrary.getState().reloadActive();
     const g = gameById(e.payload.gameId);
-    if (g) toast({ kind: 'info', title: tt('toast.sessionStarted', { game: g.name }) });
+    if (g && useSettings.getState().notify.sessions) toast({ kind: 'info', title: tt('toast.sessionStarted', { game: g.name }) });
   });
   void listen<{ gameId: string; duration: number }>('tracker://stopped', async (e) => {
     const lib = useLibrary.getState();
     await Promise.all([lib.reloadActive(), lib.reloadSessions(), lib.reloadGames(), lib.reloadHistory()]);
     const g = gameById(e.payload.gameId);
-    if (g && e.payload.duration >= 60) {
+    if (g && e.payload.duration >= 60 && useSettings.getState().notify.sessions) {
       sound.play('notify');
       toast({ kind: 'info', title: tt('toast.sessionEnded', { game: g.name, duration: fmtDuration(e.payload.duration, currentLang()) }) });
     }
     useProgress.getState().evaluate();
   });
-  void listen('tray://random', () => runAction('roulette'));
+  void listen('tray://random', () => {
+    useRouter.getState().go('roulette');
+    useApp.getState().requestSpin();
+  });
+  void listen('tray://rescan', () => void autoScan().catch(() => undefined));
+  void listen('tray://sync', () => void syncAll());
+  void listen('tray://settings', () => useRouter.getState().go('settings', { section: 'background' }));
+  void listen<boolean>('tracker://paused', (e) => {
+    useApp.getState().set({ trackingPaused: e.payload });
+    useSettings.getState().set({ background: { trackSessions: !e.payload } });
+    updateTray();
+  });
+  // Фоновая синхронизация по расписанию (работает и когда окно скрыто в трее)
+  setInterval(backgroundTick, 60_000);
+  setTimeout(backgroundTick, 20_000);
 
   // Re-evaluate achievements when library data changes
   useLibrary.subscribe((s, prev) => {

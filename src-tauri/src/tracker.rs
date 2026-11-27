@@ -24,7 +24,9 @@ const IGNORED: &[&str] = &[
 struct Inner {
     active: HashMap<String, (i64, i64)>, // game_id -> (start, last_seen)
     dirs: Vec<(String, String)>,         // (game_id, lowercase dir with trailing '\')
+    names: Vec<(String, String)>,        // (game_id, lowercase exe file name set by the user)
     dirty: bool,
+    paused: bool,
     last_reload: i64,
 }
 
@@ -48,6 +50,18 @@ impl Tracker {
         self.0.lock().unwrap_or_else(|e| e.into_inner()).dirty = true;
     }
 
+    pub fn is_paused(&self) -> bool {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).paused
+    }
+
+    /// Pausing closes running sessions immediately; nothing is tracked until resumed.
+    pub fn set_paused(&self, app: &AppHandle, db: &Db, paused: bool) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).paused = paused;
+        if paused {
+            self.flush(app, db, false);
+        }
+    }
+
     pub fn active(&self) -> Vec<ActiveSession> {
         let g = self.0.lock().unwrap_or_else(|e| e.into_inner());
         g.active.iter().map(|(id, (s, _))| ActiveSession { game_id: id.clone(), start: *s }).collect()
@@ -56,7 +70,11 @@ impl Tracker {
     fn reload(&self, db: &Db) {
         let games = db.games_all().unwrap_or_default();
         let mut dirs = Vec::new();
+        let mut names = Vec::new();
         for g in games {
+            if let Some(n) = g.process_name.as_deref().map(|n| n.trim().to_lowercase()).filter(|n| n.ends_with(".exe")) {
+                names.push((g.id.clone(), n));
+            }
             if let Some(d) = g.install_dir.as_deref().filter(|d| !d.is_empty()) {
                 let p = Path::new(d);
                 if specific_enough(p) {
@@ -70,6 +88,7 @@ impl Tracker {
         }
         let mut inner = self.0.lock().unwrap_or_else(|e| e.into_inner());
         inner.dirs = dirs;
+        inner.names = names;
         inner.dirty = false;
         inner.last_reload = now();
     }
@@ -101,10 +120,13 @@ impl Tracker {
 
     fn tick(&self, app: &AppHandle, db: &Db, sys: &mut System) {
         let n = now();
-        let need_reload = {
+        let (need_reload, paused) = {
             let g = self.0.lock().unwrap_or_else(|e| e.into_inner());
-            g.dirty || n - g.last_reload > 60
+            (g.dirty || n - g.last_reload > 60, g.paused)
         };
+        if paused {
+            return;
+        }
         if need_reload {
             self.reload(db);
         }
@@ -130,12 +152,17 @@ impl Tracker {
         let mut stopped = Vec::new();
         {
             let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
-            let running: HashSet<String> = g
+            let mut running: HashSet<String> = g
                 .dirs
                 .iter()
                 .filter(|(_, dir)| exes.iter().any(|e| e.starts_with(dir.as_str())))
                 .map(|(id, _)| id.clone())
                 .collect();
+            for (id, name) in &g.names {
+                if exes.iter().any(|e| e.ends_with(&format!("\\{name}"))) {
+                    running.insert(id.clone());
+                }
+            }
             for id in &running {
                 match g.active.get_mut(id) {
                     Some(v) => v.1 = n,

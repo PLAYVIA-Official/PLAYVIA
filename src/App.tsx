@@ -11,12 +11,21 @@ import { GameEditor } from './features/library/GameEditor';
 import { ScanDialog } from './features/scan/ScanDialog';
 import { SearchPalette } from './features/search/SearchPalette';
 import { Onboarding } from './pages/Onboarding';
+import { CloseHintModal, DonateModal } from './features/support/Support';
 import { HomePage } from './pages/Home';
 import { LibraryPage } from './pages/Library';
 
 const GamePage = lazy(() => import('./pages/Game'));
 const RoulettePage = lazy(() => import('./pages/Roulette'));
 const FriendsPage = lazy(() => import('./pages/Friends'));
+const TogetherPage = lazy(() => import('./pages/Together'));
+const CatalogPage = lazy(() => import('./pages/Catalog'));
+const CatalogGamePage = lazy(() => import('./pages/CatalogGame'));
+const WishlistPage = lazy(() => import('./pages/Wishlist'));
+const CollectionsPage = lazy(() => import('./pages/Collections'));
+const SessionsPage = lazy(() => import('./pages/Sessions'));
+const GameAchievementsPage = lazy(() => import('./pages/GameAchievements'));
+const AboutPage = lazy(() => import('./pages/About'));
 const FavoritesPage = lazy(() => import('./pages/Favorites'));
 const ChallengesPage = lazy(() => import('./pages/Challenges'));
 const StatsPage = lazy(() => import('./pages/Stats'));
@@ -34,6 +43,26 @@ function Page() {
       return <HomePage />;
     case 'library':
       return <LibraryPage />;
+    case 'installed':
+      return <LibraryPage preset="installed" />;
+    case 'uninstalled':
+      return <LibraryPage preset="uninstalled" />;
+    case 'catalog':
+      return <CatalogPage />;
+    case 'catalogGame':
+      return <CatalogGamePage id={route.params?.id ?? ''} />;
+    case 'wishlist':
+      return <WishlistPage />;
+    case 'collections':
+      return <CollectionsPage />;
+    case 'together':
+      return <TogetherPage />;
+    case 'sessions':
+      return <SessionsPage />;
+    case 'gameAchievements':
+      return <GameAchievementsPage id={route.params?.id ?? ''} />;
+    case 'about':
+      return <AboutPage />;
     case 'game':
       return <GamePage id={route.params?.id ?? ''} />;
     case 'roulette':
@@ -69,7 +98,7 @@ export function App() {
   const onboarded = useSettings((s) => s.onboarded);
   const motionSetting = useSettings((s) => s.motion);
   const route = useRouter((s) => s.route);
-  const key = route.name + (route.params?.id ?? '');
+  const key = route.name + (route.params?.id ?? '') + (route.params?.collection ?? '');
 
   return (
     <MotionConfig reducedMotion={motionSetting === 'off' ? 'always' : 'never'}>
@@ -106,6 +135,8 @@ export function App() {
         )}
       </div>
       <GameEditor />
+      <DonateModal />
+      <CloseHintModal />
       <ScanDialog />
       <SearchPalette />
       <ConfirmHost />

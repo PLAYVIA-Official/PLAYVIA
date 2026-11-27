@@ -5,6 +5,7 @@ import { useSettings, type HotkeyAction } from '@/store/settings';
 import { useRouter } from '@/store/router';
 import { useUi } from '@/store/ui';
 import { useApp } from '@/store/app';
+import { useLibrary } from '@/store/library';
 import { api } from '@/lib/api';
 import { tt, useT } from '@/i18n';
 
@@ -41,10 +42,32 @@ export function useAppearance() {
   }, [s.scale]);
 
   const { lang } = useT();
+  const active = useLibrary((s) => s.active);
+  const paused = useApp((s) => s.trackingPaused);
   useEffect(() => {
     document.documentElement.lang = lang;
-    void api.setTrayLabels([tt('common.open'), tt('roulette.title'), tt('titlebar.close')]).catch(() => undefined);
   }, [lang]);
+  useEffect(() => {
+    updateTray();
+  }, [lang, active, paused]);
+}
+
+/** Тексты пунктов трея (порядок совпадает с lib.rs). */
+export function updateTray() {
+  const lib = useLibrary.getState();
+  const cur = lib.active[0] ? lib.games.find((g) => g.id === lib.active[0].gameId) : undefined;
+  void api
+    .setTrayLabels([
+      tt('tray.open'),
+      tt('tray.random'),
+      cur ? tt('tray.playing', { game: cur.name }) : tt('tray.noSession'),
+      tt('tray.rescan'),
+      tt('tray.sync'),
+      useApp.getState().trackingPaused ? tt('tray.resume') : tt('tray.pause'),
+      tt('tray.settings'),
+      tt('tray.quit'),
+    ])
+    .catch(() => undefined);
 }
 
 /** Pauses CSS animations while the window is hidden or minimized. */

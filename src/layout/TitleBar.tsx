@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useT } from '@/i18n';
 import { Logo } from './Logo';
+import { useSettings } from '@/store/settings';
+import { useUi } from '@/store/ui';
 
 function WinButton({ label, onClick, children, close }: { label: string; onClick: () => void; children: React.ReactNode; close?: boolean }) {
   return (
@@ -63,7 +65,16 @@ export function TitleBar() {
             </svg>
           )}
         </WinButton>
-        <WinButton label={t('titlebar.close')} onClick={() => void w.close()} close>
+        <WinButton
+          label={t('titlebar.close')}
+          onClick={() => {
+            const s = useSettings.getState();
+            // При первом закрытии объясняем, что приложение продолжит работать в трее
+            if (s.closeBehavior === 'tray' && !s.background.closeHintShown && s.onboarded) useUi.getState().setCloseHintOpen(true);
+            else void w.close();
+          }}
+          close
+        >
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden stroke="currentColor" strokeWidth="1">
             <path d="M0 0l10 10M10 0L0 10" />
           </svg>

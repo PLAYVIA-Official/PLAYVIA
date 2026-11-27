@@ -118,9 +118,18 @@ export function gameTrackedTime(sessions: Session[], gameId: string) {
   return sessions.reduce((a, s) => (s.gameId === gameId ? a + s.duration : a), 0);
 }
 
-/** Combined display playtime: tracked seconds, or platform minutes if larger (never summed). */
-export function displayPlaytime(g: Game, tracked: number) {
-  return Math.max(tracked, (g.platformPlaytime ?? 0) * 60);
+/**
+ * Итоговое время игры без двойного подсчёта:
+ * время платформы (на момент синхронизации) + локальные сессии, начавшиеся после неё.
+ * Сессии до синхронизации уже учтены платформой. Пример: Steam 500 ч, затем
+ * отслежено 2 ч, Steam после синхронизации показывает 502 ч → итог 502, а не 504.
+ */
+export function reconcilePlaytime(g: Game, sessions: { gameId: string; start: number; duration: number }[]) {
+  const platformSec = (g.platformPlaytime ?? 0) * 60;
+  const mine = sessions.filter((s) => s.gameId === g.id);
+  if (!platformSec) return mine.reduce((a, s) => a + s.duration, 0);
+  if (!g.platformPlaytimeAt) return Math.max(platformSec, mine.reduce((a, s) => a + s.duration, 0));
+  return platformSec + mine.filter((s) => s.start >= g.platformPlaytimeAt!).reduce((a, s) => a + s.duration, 0);
 }
 
 export function countKind(history: HistoryItem[], kind: HistoryItem['kind'], r?: Range) {

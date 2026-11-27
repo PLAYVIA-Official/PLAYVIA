@@ -4,6 +4,8 @@ import { useSettings } from '@/store/settings';
 import type { Game } from './types';
 import { filterPool } from '@/features/roulette/engine';
 import { nowSec, DAY } from './format';
+import { useSync } from './sync';
+import { reconcilePlaytime } from './stats';
 
 /** gameId → tracked seconds (real sessions only). */
 export function usePlaytimeMap() {
@@ -15,10 +17,16 @@ export function usePlaytimeMap() {
   }, [sessions]);
 }
 
-/** Tracked time, or platform-reported time when larger (never summed). */
+export { reconcilePlaytime };
+
 export function usePlaytime() {
-  const m = usePlaytimeMap();
-  return (g: Game) => Math.max(m.get(g.id) ?? 0, (g.platformPlaytime ?? 0) * 60);
+  const sessions = useLibrary((s) => s.sessions);
+  const byGame = useMemo(() => {
+    const m = new Map<string, typeof sessions>();
+    for (const s of sessions) m.set(s.gameId, [...(m.get(s.gameId) ?? []), s]);
+    return m;
+  }, [sessions]);
+  return (g: Game) => reconcilePlaytime(g, byGame.get(g.id) ?? []);
 }
 
 export function useActiveIds() {
@@ -29,8 +37,24 @@ export function useActiveIds() {
 export function useRoulettePool(temp: Set<string> = new Set()) {
   const games = useLibrary((s) => s.games);
   const collections = useLibrary((s) => s.collections);
+  const sessions = useLibrary((s) => s.sessions);
   const filters = useSettings((s) => s.roulette.filters);
-  return useMemo(() => filterPool(games, filters, { collections, tempExcluded: temp, now: nowSec() }), [games, collections, filters, temp]);
+  const achIndex = useSync((s) => s.achIndex);
+  return useMemo(() => {
+    const played = new Set(sessions.map((s) => s.gameId));
+    const incomplete = new Set(
+      Object.entries(achIndex)
+        .filter(([, e]) => e.total > 0 && e.unlocked < e.total)
+        .map(([appid]) => appid),
+    );
+    return filterPool(games, filters, {
+      collections,
+      tempExcluded: temp,
+      now: nowSec(),
+      neverPlayed: (g) => !played.has(g.id) && !g.lastPlayed && !g.platformPlaytime,
+      incompleteAchievements: (g) => !!g.steamAppid && incomplete.has(String(g.steamAppid)),
+    });
+  }, [games, collections, filters, temp, sessions, achIndex]);
 }
 
 export function useRecommended(limit = 12) {

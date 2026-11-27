@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Ban, Download, EyeOff, Info, Play, RotateCcw, Share2, Star, Swords, X } from 'lucide-react';
 import type { Game } from '@/lib/types';
-import type { Localized } from '@/i18n';
 import { useT } from '@/i18n';
 import { useLibrary, useGame } from '@/store/library';
 import { openGame } from '@/store/router';
@@ -15,11 +14,13 @@ import { PlatformIcon } from '@/ui/icons';
 import { Badge } from '@/ui/Feedback';
 import { usePlaytime } from '@/lib/hooks';
 import { fmtAgo, fmtDuration } from '@/lib/format';
-import type { Difficulty } from '@/features/challenges/packs';
+import type { Generated } from '@/features/challenges/generator';
+import { go } from '@/store/router';
+import { isCatalogGame } from '@/ui/GameArt';
 
 export interface RouletteResult {
   game: Game;
-  challenge?: { text: Localized; diff: Difficulty } | null;
+  challenge?: Generated | null;
   title?: string;
 }
 
@@ -37,6 +38,7 @@ export function ResultModal({
   const { t, d, lang, l } = useT();
   const live = useGame(result?.game.id);
   const game = live ?? result?.game;
+  const catalog = !!game && isCatalogGame(game);
   const lib = useLibrary.getState();
   const pt = usePlaytime();
   const title = useMemo(() => result?.title ?? d.roulette.resultTitles[Math.floor(Math.random() * d.roulette.resultTitles.length)], [result]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -91,32 +93,49 @@ export function ResultModal({
                   <div className="mb-4 rounded-[10px] border border-[var(--accent-line)] bg-accent-soft p-3">
                     <div className="t-label mb-1 flex items-center gap-1.5 !text-accent-2">
                       <Swords size={13} />
-                      {t('roulette.surpriseChallenge')} · {t(`challenges.diff.${result.challenge.diff}`)}
+                      {t('roulette.surpriseChallenge')} · {t(`ch.diff.${result.challenge.diff}`)} · {t('ch.minutes', { n: result.challenge.minutes })}
+                      {result.challenge.generic && ` · ${t('ch.generic')}`}
                     </div>
-                    <div className="font-medium">{l(result.challenge.text)}</div>
+                    <div className="font-semibold">{l(result.challenge.title)}</div>
+                    <div className="text-[13px] text-fg-2">{l(result.challenge.desc)}</div>
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    icon={game.installed ? <Play size={18} fill="currentColor" /> : <Download size={18} />}
-                    onClick={async () => {
-                      if (result.challenge) useProgress.getState().addChallenges([{ gameId: game.id, text: result.challenge.text, diff: result.challenge.diff, custom: false }]);
-                      const ok = await lib.launch(game.id);
-                      if (ok) onClose();
-                    }}
-                  >
-                    {game.installed ? t('roulette.start') : t('game.install')}
-                  </Button>
+                  {catalog ? (
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      onClick={() => {
+                        onClose();
+                        go('catalogGame', { id: game.sourceId });
+                      }}
+                    >
+                      {t('roulette.openCatalog')}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      icon={game.installed ? <Play size={18} fill="currentColor" /> : <Download size={18} />}
+                      onClick={async () => {
+                        if (result.challenge) useProgress.getState().addGenerated([result.challenge], { kind: 'single', gameId: game.id, gameName: game.name });
+                        const ok = await lib.launch(game.id);
+                        if (ok) onClose();
+                      }}
+                    >
+                      {game.installed ? t('roulette.start') : t('game.install')}
+                    </Button>
+                  )}
                   <Button size="lg" icon={<RotateCcw size={18} />} onClick={onAgain}>
                     {t('roulette.again')}
                   </Button>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1">
-                  <Button variant="ghost" size="sm" icon={<Star size={15} className={game.favorite ? 'text-warning' : ''} fill={game.favorite ? 'currentColor' : 'none'} />} onClick={() => void lib.toggleFavorite(game.id)}>
-                    {game.favorite ? t('roulette.inFav') : t('roulette.toFav')}
-                  </Button>
+                  {!catalog && (
+                    <Button variant="ghost" size="sm" icon={<Star size={15} className={game.favorite ? 'text-warning' : ''} fill={game.favorite ? 'currentColor' : 'none'} />} onClick={() => void lib.toggleFavorite(game.id)}>
+                      {game.favorite ? t('roulette.inFav') : t('roulette.toFav')}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -125,15 +144,30 @@ export function ResultModal({
                       const r = e.currentTarget.getBoundingClientRect();
                       useUi.getState().openCtx(r.left, r.bottom + 4, [
                         { label: t('roulette.skipOnce'), icon: <EyeOff size={15} />, run: () => { onSkipOnce(game.id); onClose(); } },
-                        { label: t('roulette.skipForever'), icon: <Ban size={15} />, danger: true, run: () => { void lib.patch(game.id, { rouletteExcluded: true }); onClose(); } },
+                        ...(catalog ? [] : [{ label: t('roulette.skipForever'), icon: <Ban size={15} />, danger: true, run: () => { void lib.patch(game.id, { rouletteExcluded: true }); onClose(); } }]),
                       ]);
                     }}
                   >
-                    {t('roulette.skipForever')}
+                    {catalog ? t('roulette.skipOnce') : t('roulette.skipForever')}
                   </Button>
-                  <Button variant="ghost" size="sm" icon={<Info size={15} />} onClick={() => { onClose(); openGame(game.id); }}>
-                    {t('roulette.details')}
-                  </Button>
+                  {!catalog && (
+                    <Button variant="ghost" size="sm" icon={<Info size={15} />} onClick={() => { onClose(); openGame(game.id); }}>
+                      {t('roulette.details')}
+                    </Button>
+                  )}
+                  {result.challenge && !catalog && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Swords size={15} />}
+                      onClick={() => {
+                        useProgress.getState().addGenerated([result.challenge!], { kind: 'single', gameId: game.id, gameName: game.name });
+                        toast({ kind: 'success', title: t('roulette.challengeSaved') });
+                      }}
+                    >
+                      {t('roulette.acceptChallenge')}
+                    </Button>
+                  )}
                   <Button variant="ghost" size="sm" icon={<Share2 size={15} />} onClick={share}>
                     {t('roulette.share')}
                   </Button>

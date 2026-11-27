@@ -1,15 +1,18 @@
 import { useMemo } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useT } from '@/i18n';
-import { useSettings, DEFAULT_SETTINGS, ALL_PLATFORMS } from '@/store/settings';
+import { useSettings, DEFAULT_SETTINGS, ALL_PLATFORMS, type RouletteSource } from '@/store/settings';
 import { useLibrary } from '@/store/library';
 import { Chip, Select } from '@/ui/Controls';
 import { Button } from '@/ui/Button';
 import { PlatformIcon } from '@/ui/icons';
 import type { GameTag } from '@/lib/types';
 
+const SOURCES: RouletteSource[] = ['installed', 'uninstalled', 'library', 'catalog', 'favorites', 'free', 'indie', 'dusty', 'never', 'achievements'];
+
 export function RouletteFilters({ count, temp, onClearTemp }: { count: number; temp: number; onClearTemp: () => void }) {
   const { t } = useT();
+  const rawgKey = useSettings((s) => s.accounts.rawgKey);
   const f = useSettings((s) => s.roulette.filters);
   const set = useSettings((s) => s.set);
   const games = useLibrary((s) => s.games);
@@ -27,13 +30,15 @@ export function RouletteFilters({ count, temp, onClearTemp }: { count: number; t
           {t('roulette.resetFilters')}
         </Button>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Chip active={f.installedOnly} onClick={() => up({ installedOnly: !f.installedOnly })}>
-          {t('roulette.fInstalled')}
-        </Chip>
-        <Chip active={f.favoritesOnly} onClick={() => up({ favoritesOnly: !f.favoritesOnly })}>
-          {t('roulette.fFavorites')}
-        </Chip>
+      <div>
+        <div className="t-label mb-2">{t('roul2.source')}</div>
+        <Select
+          className="w-full"
+          value={f.source ?? 'installed'}
+          onChange={(v) => up({ source: v, installedOnly: false, favoritesOnly: false })}
+          options={SOURCES.map((s) => ({ value: s, label: t(`roul2.src.${s}`) }))}
+        />
+        {f.source === 'catalog' && <p className="t-small mt-1.5 text-fg-3">{rawgKey ? t('roul2.catalogHint') : t('catalog.needKey')}</p>}
       </div>
       <div>
         <div className="t-label mb-2">{t('roulette.fModes')}</div>

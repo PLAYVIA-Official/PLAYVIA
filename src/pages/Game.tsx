@@ -16,6 +16,8 @@ import { useActiveIds } from '@/lib/hooks';
 import { fmtAgo, fmtDate, fmtDuration, fmtTime, cls } from '@/lib/format';
 import { gameMenu } from '@/features/library/gameMenu';
 import { Gamepad2 } from 'lucide-react';
+import { PersonalCard } from '@/features/library/PersonalCard';
+import { reconcilePlaytime } from '@/lib/hooks';
 
 export default function GamePage({ id }: { id: string }) {
   const { t, lang } = useT();
@@ -48,6 +50,7 @@ export default function GamePage({ id }: { id: string }) {
   const details: [string, React.ReactNode][] = [
     [t('game.platform'), <span className="flex items-center gap-2"><PlatformIcon id={game.platform} size={14} />{t(`platform.${game.platform}`)}</span>],
     [t('game.status'), game.installed ? t('library.installed') : t('library.notInstalled')],
+    [t('gp.totalTime'), fmtDuration(reconcilePlaytime(game, mine), lang)],
     [t('game.tracked'), tracked ? fmtDuration(tracked, lang) : '—'],
     ...(game.platformPlaytime ? [[t('game.platformTime', { platform: t(`platform.${game.platform}`) }), fmtDuration(game.platformPlaytime * 60, lang)] as [string, React.ReactNode]] : []),
     [t('game.lastLaunch'), fmtAgo(game.lastPlayed, lang)],
@@ -209,7 +212,8 @@ export default function GamePage({ id }: { id: string }) {
               )}
             </section>
           </div>
-          <aside>
+          <aside className="space-y-4">
+            <PersonalCard game={game} />
             <Card className="divide-y divide-line">
               {details.map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between gap-4 px-4 py-3">
