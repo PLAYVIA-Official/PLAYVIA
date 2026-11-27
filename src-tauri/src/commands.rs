@@ -58,6 +58,21 @@ fn save_removed(state: &AppState, set: &HashSet<String>) -> R<()> {
     state.db.kv_set("removed_ids", &serde_json::to_string(&v).map_err(e)?).map_err(e)
 }
 
+/// Steam games get their CDN artwork right away, before any metadata lookup.
+fn fill_steam_art(g: &mut Game) -> bool {
+    let Some(appid) = g.steam_appid else { return false };
+    if g.cover_url.is_some() || g.hero_url.is_some() {
+        return false;
+    }
+    let (c, h, l) = metadata::steam_cdn(appid);
+    g.cover_url = Some(c.join("\n"));
+    g.hero_url = Some(h.join("\n"));
+    if g.logo_url.is_none() {
+        g.logo_url = Some(l.join("\n"));
+    }
+    true
+}
+
 /// Merges scanner results into the library. User-edited fields are preserved.
 /// Games of `scanned_platforms` that were not found are marked as not installed.
 #[tauri::command]
@@ -99,6 +114,7 @@ pub fn games_import(
                     (Some(a), Some(b)) => Some(a.max(b)),
                     (a, b) => a.or(b),
                 };
+                fill_steam_art(g);
                 touched.push(g.clone());
                 updated += 1;
             }
@@ -122,12 +138,13 @@ pub fn games_import(
                     (Some(a), Some(b)) => Some(a.max(b)),
                     (a, b) => a.or(b),
                 };
+                fill_steam_art(g);
                 touched.push(g.clone());
                 updated += 1;
             }
             None if d.name.trim().is_empty() => {}
             None => {
-                let g = Game {
+                let mut g = Game {
                     id: d.id.clone(),
                     name: d.name,
                     platform: d.platform,
@@ -146,6 +163,7 @@ pub fn games_import(
                     meta_status: "none".into(),
                     ..Default::default()
                 };
+                fill_steam_art(&mut g);
                 added.push(g.id.clone());
                 by_id.insert(g.id.clone(), g.clone());
                 touched.push(g);

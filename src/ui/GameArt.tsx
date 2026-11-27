@@ -11,37 +11,54 @@ import { PlatformIcon } from './icons';
  * - wide images (e.g. a store header) are letterboxed over a blurred copy;
  * - without artwork a neutral title tile is shown.
  */
+const urlsOf = (v?: string | null) => (v ? v.split('\n').filter(Boolean) : []);
+
+/** Local cached file first, then the remote addresses one by one (shown at once, cached in the background). */
+function chain(path: string | null | undefined, urls: string | null | undefined): { src: string; local: boolean }[] {
+  const local = fileSrc(path);
+  const out = local ? [{ src: local, local: true }] : [];
+  if (path === 'none' || !local) for (const u of urlsOf(urls)) out.push({ src: u, local: false });
+  return out;
+}
+
 export function Cover({ game, className = '', rounded = true }: { game: Game; className?: string; rounded?: boolean }) {
   const remote = isCatalogGame(game);
-  const coverSrc = remote ? null : fileSrc(game.coverPath);
-  const src = remote ? game.heroUrl ?? null : coverSrc ?? fileSrc(game.heroPath);
+  const list = remote
+    ? urlsOf(game.heroUrl).map((src) => ({ src, local: false, kind: 'hero' as ImgKind }))
+    : [
+        ...chain(game.coverPath, game.coverUrl).map((x) => ({ ...x, kind: 'cover' as ImgKind })),
+        ...chain(game.heroPath, game.heroUrl).map((x) => ({ ...x, kind: 'hero' as ImgKind })),
+      ];
+  const key = list.map((x) => x.src).join('|');
+  const [idx, setIdx] = useState(0);
   const [wide, setWide] = useState(false);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    setFailed(false);
+    setIdx(0);
     if (remote) return;
     if (!game.coverPath && game.coverUrl) ensureImage(game, 'cover');
     else if ((!game.coverUrl || game.coverPath === 'none') && !game.heroPath && game.heroUrl) ensureImage(game, 'hero');
-  }, [game.id, game.coverPath, game.coverUrl, game.heroPath, game.heroUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [game.id, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const frame = cls('relative aspect-[2/3] w-full overflow-hidden bg-[var(--cover-fallback)]', rounded && 'rounded-[10px]', className);
+  const cur = list[idx];
 
-  if (!src || failed) return <div className={frame}><FallbackTile game={game} /></div>;
+  if (!cur) return <div className={frame}><FallbackTile game={game} /></div>;
 
   return (
     <div className={frame}>
-      {wide && <img src={src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-xl" />}
+      {wide && <img src={cur.src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-xl" />}
       <img
-        src={src}
+        key={cur.src}
+        src={cur.src}
         alt={game.name}
         loading="lazy"
         decoding="async"
         draggable={false}
-        onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight)}
+        onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight * 1.05)}
         onError={() => {
-          setFailed(true);
-          if (!remote) forgetImage(game, coverSrc ? 'cover' : 'hero');
+          if (cur.local && !remote) forgetImage(game, cur.kind);
+          setIdx((i) => i + 1);
         }}
         className={cls('absolute inset-0 h-full w-full', wide ? 'object-contain' : 'object-cover')}
       />
@@ -73,8 +90,8 @@ export function useArt(game: Game | undefined, kind: Exclude<ImgKind, 'cover'>) 
   useEffect(() => {
     if (game && !remote && !path && url) ensureImage(game, kind);
   }, [game?.id, path, url]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (remote) return kind === 'hero' ? (url ?? null) : null;
-  return fileSrc(path);
+  if (remote) return kind === 'hero' ? (urlsOf(url)[0] ?? null) : null;
+  return fileSrc(path) ?? (path === 'none' ? null : (urlsOf(url)[0] ?? null));
 }
 
 export function Hero({ game, className = '' }: { game: Game; className?: string }) {

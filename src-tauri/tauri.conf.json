@@ -37,7 +37,8 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": ["nsis"],
+    "licenseFile": "license.txt",
     "publisher": "Playvia",
     "copyright": "© 2026 Playvia",
     "category": "Game",

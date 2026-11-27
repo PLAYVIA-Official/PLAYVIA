@@ -80,8 +80,23 @@ async fn steam_assets(http: &reqwest::Client, appid: i64) -> Option<Value> {
     v.pointer("/response/store_items/0/assets").cloned()
 }
 
-pub async fn steam_details(http: &reqwest::Client, appid: i64, lang: &str) -> Option<Metadata> {
-    let l = if lang == "ru" { "russian" } else { "english" };
+/// Classic Steam CDN artwork paths: available instantly, without any request.
+pub fn steam_cdn(appid: i64) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let base = format!("{CDN}steam/apps/{appid}");
+    let old = format!("{CDN_OLD}/{appid}");
+    (
+        vec![
+            format!("{base}/library_600x900_2x.jpg"),
+            format!("{old}/library_600x900_2x.jpg"),
+            format!("{base}/library_600x900.jpg"),
+            format!("{base}/header.jpg"),
+        ],
+        vec![format!("{base}/library_hero.jpg"), format!("{old}/library_hero.jpg"), format!("{base}/header.jpg")],
+        vec![format!("{base}/logo.png"), format!("{old}/logo.png")],
+    )
+}
+
+async fn app_details(http: &reqwest::Client, appid: i64, l: &str) -> Option<Value> {
     let v: Value = http
         .get("https://store.steampowered.com/api/appdetails")
         .query(&[("appids", appid.to_string()), ("l", l.to_string()), ("cc", "US".to_string())])
@@ -91,7 +106,13 @@ pub async fn steam_details(http: &reqwest::Client, appid: i64, lang: &str) -> Op
         .json()
         .await
         .ok()?;
-    let entry = v.get(appid.to_string())?;
+    v.get(appid.to_string()).cloned()
+}
+
+pub async fn steam_details(http: &reqwest::Client, appid: i64, lang: &str) -> Option<Metadata> {
+    let l = if lang == "ru" { "russian" } else { "english" };
+    // Описание может не прийти (лимит запросов магазина) — оформление всё равно собираем.
+    let entry = app_details(http, appid, l).await.unwrap_or(Value::Null);
     let mut m = Metadata { steam_appid: Some(appid), ..Default::default() };
     if entry.get("success").and_then(|x| x.as_bool()) == Some(true) {
         let d = entry.get("data")?;

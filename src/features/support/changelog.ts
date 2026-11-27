@@ -9,6 +9,10 @@ export const CHANGELOG: { v: string; date: string; items: Localized[] }[] = [
     items: [
       L('Неустановленные игры аккаунта без ключа API: Steam, Epic Games и GOG Galaxy', 'Uninstalled account games without an API key: Steam, Epic Games and GOG Galaxy'),
       L('Обложки для игр не из Steam (Roblox, Epic, GOG и др.) через встроенный каталог RAWG', 'Artwork for non-Steam games (Roblox, Epic, GOG and more) via the built-in RAWG catalog'),
+      L('Картинки появляются сразу, описания загружаются в несколько потоков — в первую очередь для установленных игр', 'Artwork shows up instantly; descriptions load in parallel, installed games first'),
+      L('Roblox больше не добавляется, если установлен только вместе с Roblox Studio и ни разу не запускался', 'Roblox is no longer added when it was only installed with Roblox Studio and never launched'),
+      L('При выключении платформы можно сразу убрать её игры из библиотеки', 'Turning a platform off offers to remove its games from the library'),
+      L('Один установщик Playvia_1.1.1_setup.exe с лицензионным соглашением', 'A single Playvia_1.1.1_setup.exe installer with a license agreement'),
       L('Каталог «Все игры» работает сразу, без своего ключа RAWG', 'The “All games” catalog works out of the box, no own RAWG key needed'),
       L('Поддержать разработчика теперь можно и через DonatePay', 'You can now also support the developer via DonatePay'),
       L('Пункт «Сбросить всё»: приложение возвращается в состояние сразу после установки', '“Reset everything”: return the app to its just-installed state'),

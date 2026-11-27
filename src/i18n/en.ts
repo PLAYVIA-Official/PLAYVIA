@@ -828,6 +828,10 @@ export const en: Dict = {
     keysPrivacy: 'Keys are stored only on this PC and sent only to the matching service.',
   },
   plat: {
+    removeGamesTitle: 'Remove this platform’s games from the library ({n})?',
+    removeGamesText: 'The games disappear from the library and won’t come back on the next scan. The games and their files on your computer are not touched. Installed games can be brought back with “Find games” in the library.',
+    removeGames: 'Remove games',
+    removedGames: 'Games removed: {n}',
     subtitle: 'Connect accounts, find installed games and sync',
     connected: 'Connected',
     notConnected: 'Not connected',

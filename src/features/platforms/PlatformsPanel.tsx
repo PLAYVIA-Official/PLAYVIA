@@ -3,7 +3,7 @@ import { CheckCircle2, ExternalLink, KeyRound, LogIn, LogOut, PlugZap, RefreshCw
 import { useT } from '@/i18n';
 import { useSettings, ALL_PLATFORMS } from '@/store/settings';
 import { useLibrary } from '@/store/library';
-import { toast } from '@/store/ui';
+import { ask, toast } from '@/store/ui';
 import { api, errText } from '@/lib/api';
 import { getProfiles, resolveSteamId } from '@/lib/steam';
 import { steamErrorText, syncAll, syncLocal, syncSteam, useSync } from '@/lib/sync';
@@ -217,7 +217,18 @@ function LocalCard({ p, info }: { p: PlatformId; info?: PlatformInfo }) {
           <p className="t-small mt-0.5 text-fg-3">{t(`platformNote.${p}`)}</p>
           <p className="t-small mt-1 text-fg-3">{t('plat.noAccountApi')}</p>
         </div>
-        <Toggle label={t('plat.integration')} checked={enabled} onChange={(v) => set({ library: { platforms: v ? [...platforms, p] : platforms.filter((x) => x !== p) } })} />
+        <Toggle
+          label={t('plat.integration')}
+          checked={enabled}
+          onChange={async (v) => {
+            set({ library: { platforms: v ? [...platforms, p] : platforms.filter((x) => x !== p) } });
+            // Выключили платформу — предложить убрать её игры (они не вернутся при следующем поиске)
+            if (!v && mine.length && (await ask({ title: t('plat.removeGamesTitle', { n: mine.length }), text: t('plat.removeGamesText'), confirm: t('plat.removeGames'), danger: true }))) {
+              for (const g of mine) await useLibrary.getState().remove(g.id);
+              toast({ kind: 'success', title: t('plat.removedGames', { n: mine.length }) });
+            }
+          }}
+        />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 sm:grid-cols-4">
         <Stat label={t('plat.games')} value={mine.length} />

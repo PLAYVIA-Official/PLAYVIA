@@ -16,7 +16,7 @@ export const isCustomPath = (p?: string | null) => !!p && /[\\/]user[\\/]images[
 const pending = new Set<string>();
 const queue: (() => Promise<void>)[] = [];
 let running = 0;
-const MAX = 4;
+const MAX = 8;
 
 function pump() {
   while (running < MAX && queue.length) {
@@ -127,10 +127,9 @@ export async function fetchMetaFor(g: Game, force = false): Promise<boolean> {
   return true;
 }
 
-async function runMeta() {
-  if (metaRunning) return;
-  metaRunning = true;
-  useMetaProgress.setState({ running: true });
+const META_WORKERS = 3;
+
+async function metaWorker() {
   while (metaQueue.length) {
     if (!navigator.onLine) break;
     const id = metaQueue.shift()!;
@@ -141,17 +140,33 @@ async function runMeta() {
       } catch {
         /* keep going */
       }
-      await new Promise((r) => setTimeout(r, 1100)); // be gentle with public APIs
+      await new Promise((r) => setTimeout(r, 450)); // бережно к открытым API (лимиты магазина Steam)
     }
     useMetaProgress.setState((s) => ({ done: s.done + 1 }));
   }
+}
+
+async function runMeta() {
+  if (metaRunning) return;
+  metaRunning = true;
+  useMetaProgress.setState({ running: true });
+  await Promise.all(Array.from({ length: META_WORKERS }, metaWorker));
   metaRunning = false;
   useMetaProgress.setState({ running: false, total: 0, done: 0 });
 }
 
+/** Сначала установленные и любимые игры, затем по времени в игре. */
+function priority(g: Game) {
+  return (g.installed ? 1e9 : 0) + (g.favorite ? 5e8 : 0) + (g.platformPlaytime ?? 0);
+}
+
 /** Queues metadata lookups. Without `force` only games that never got metadata. */
 export function queueMetadata(games: Game[], force = false) {
-  const ids = games.filter((g) => force || g.metaStatus === 'none').map((g) => g.id).filter((id) => !metaQueue.includes(id));
+  const ids = games
+    .filter((g) => force || g.metaStatus === 'none')
+    .sort((a, b) => priority(b) - priority(a))
+    .map((g) => g.id)
+    .filter((id) => !metaQueue.includes(id));
   if (!ids.length) return;
   metaQueue.push(...ids);
   useMetaProgress.setState((s) => ({ total: s.total + ids.length }));
