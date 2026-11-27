@@ -1,3 +1,11 @@
+## ❤️ Support the Developer
+
+Enjoying PLAYVIA? Support the project's development!
+
+[![DonationAlerts](https://img.shields.io/badge/Donate-DonationAlerts-FF8800?style=for-the-badge)](https://www.donationalerts.com/r/mostiplay)
+
+[![DonatePay](https://img.shields.io/badge/Donate-DonatePay-22C55E?style=for-the-badge)](https://donatepay.eu/don/49286)
+
 # 🎮 PLAYVIA — Windows Edition
 
 **Discover. Choose. Play.**
