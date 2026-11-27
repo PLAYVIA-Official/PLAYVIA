@@ -17,7 +17,7 @@
   Every contribution makes PLAYVIA better.
 </p>
 
-🎮 PLAYVIA — Windows Edition
+##🎮 PLAYVIA — Windows Edition
 
 **Discover. Choose. Play.**
 
