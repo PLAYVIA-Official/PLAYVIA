@@ -13,8 +13,6 @@ export type RouteName =
   | 'wishlist'
   | 'collections'
   | 'roulette'
-  | 'friends'
-  | 'together'
   | 'favorites'
   | 'challenges'
   | 'stats'
@@ -197,6 +195,7 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Ссылки проекта. Только реальные адреса. */
 export const LINKS = {
   donate: 'https://www.donationalerts.com/r/mostiplay',
+  donatepay: 'https://donatepay.eu/don/49286',
   github: 'https://github.com/PLAYVIA-Official/PLAYVIA',
   issues: 'https://github.com/PLAYVIA-Official/PLAYVIA/issues/new',
   releases: 'https://github.com/PLAYVIA-Official/PLAYVIA/releases',

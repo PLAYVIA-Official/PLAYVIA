@@ -25,13 +25,65 @@ pub fn launcher() -> Option<PathBuf> {
     .or_else(|| program_data().join(r"Epic\EpicGamesLauncher").exists().then(|| program_data().join(r"Epic\EpicGamesLauncher")))
 }
 
+/// Игры аккаунта из локального кэша каталога лаунчера Epic
+/// (Data\Catalog\catcache.bin — Base64 с JSON-массивом предметов библиотеки).
+fn owned_catalog() -> Vec<Detected> {
+    use base64::Engine;
+    let path = program_data().join(r"Epic\EpicGamesLauncher\Data\Catalog\catcache.bin");
+    let Ok(raw) = std::fs::read(&path) else { return Vec::new() };
+    let text: Vec<u8> = raw.into_iter().filter(|b| !b.is_ascii_whitespace()).collect();
+    let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(&text) else { return Vec::new() };
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(&bytes) else { return Vec::new() };
+    let Some(items) = v.as_array() else { return Vec::new() };
+    let mut out = Vec::new();
+    for it in items {
+        if it.get("mainGameItem").map(|m| !m.is_null()).unwrap_or(false) {
+            continue; // DLC
+        }
+        let is_game = it
+            .get("categories")
+            .and_then(|c| c.as_array())
+            .map(|a| a.iter().any(|c| c.get("path").and_then(|p| p.as_str()) == Some("games")))
+            .unwrap_or(false);
+        if !is_game {
+            continue;
+        }
+        let title = it.get("title").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+        let ns = it.get("namespace").and_then(|x| x.as_str()).unwrap_or("");
+        let item_id = it.get("id").and_then(|x| x.as_str()).unwrap_or("");
+        let app = it
+            .get("releaseInfo")
+            .and_then(|r| r.as_array())
+            .and_then(|a| a.first())
+            .and_then(|r| r.get("appId"))
+            .and_then(|x| x.as_str())
+            .unwrap_or("");
+        if title.is_empty() || ns.is_empty() || item_id.is_empty() || app.is_empty() {
+            continue;
+        }
+        out.push(Detected {
+            id: make_id("epic", app),
+            name: title,
+            platform: "epic".into(),
+            source_id: app.to_string(),
+            launch_uri: Some(format!("com.epicgames.launcher://apps/{ns}%3A{item_id}%3A{app}?action=launch&silent=true")),
+            installed: false,
+            owned_only: true,
+            ..Default::default()
+        });
+    }
+    out
+}
+
 pub fn scan() -> anyhow::Result<Vec<Detected>> {
     let dir = program_data().join(r"Epic\EpicGamesLauncher\Data\Manifests");
-    if !dir.exists() {
+    let catalog = owned_catalog();
+    if !dir.exists() && catalog.is_empty() {
         anyhow::bail!("Epic Games Launcher manifests not found");
     }
     let mut out = Vec::new();
-    for e in std::fs::read_dir(&dir)?.flatten() {
+    let entries: Vec<std::fs::DirEntry> = std::fs::read_dir(&dir).map(|rd| rd.flatten().collect()).unwrap_or_default();
+    for e in entries {
         if e.path().extension().map(|x| x != "item").unwrap_or(true) {
             continue;
         }
@@ -59,5 +111,7 @@ pub fn scan() -> anyhow::Result<Vec<Detected>> {
             ..Default::default()
         });
     }
+    let known: std::collections::HashSet<String> = out.iter().map(|d| d.id.clone()).collect();
+    out.extend(catalog.into_iter().filter(|d| !known.contains(&d.id)));
     Ok(out)
 }

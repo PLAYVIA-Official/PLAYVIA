@@ -11,7 +11,7 @@ import { api, errText, fileSrc } from '@/lib/api';
 import { Page } from '@/ui/Page';
 import { Button } from '@/ui/Button';
 import { Card, SectionTitle } from '@/ui/Feedback';
-import { Field, Input, Toggle } from '@/ui/Controls';
+import { Field, Input } from '@/ui/Controls';
 import { GameRow } from '@/ui/GameRow';
 import { AchIcon } from '@/ui/icons';
 import { Avatar } from '@/layout/Sidebar';
@@ -120,20 +120,6 @@ export default function ProfilePage() {
                 <Input value={p.name} maxLength={32} onChange={(e) => p.set({ name: e.target.value })} placeholder={t('profile.namePlaceholder')} />
               </Field>
               <p className="t-small mt-3 text-fg-3">{t('profile.local')}</p>
-            </Card>
-            <Card className="space-y-4 p-5">
-              <div className="t-h">{t('profile.privacy')}</div>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div>{t('profile.shareLibrary')}</div>
-                  <div className="t-small text-fg-3">{t('profile.shareLibraryHint')}</div>
-                </div>
-                <Toggle checked={p.shareLibrary} onChange={(v) => p.set({ shareLibrary: v })} />
-              </div>
-              <div className="flex items-start justify-between gap-4">
-                <div>{t('profile.shareActivity')}</div>
-                <Toggle checked={p.shareActivity} onChange={(v) => p.set({ shareActivity: v })} />
-              </div>
             </Card>
           </div>
         </div>

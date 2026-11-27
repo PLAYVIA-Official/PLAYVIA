@@ -63,6 +63,7 @@ export function Onboarding() {
   const [folders, setFolders] = useState<string[]>(s.library.folders);
   const { rows, run, running } = useScan();
   const [found, setFound] = useState<Detected[]>([]);
+  const [owned, setOwned] = useState<Detected[]>([]);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [importing, setImporting] = useState(false);
   const [count, setCount] = useState(0);
@@ -79,7 +80,10 @@ export function Onboarding() {
   useEffect(() => {
     if (step !== 'scan') return;
     s.set({ library: { platforms: platforms.length ? platforms : ALL_PLATFORMS, folders } });
-    void run(platforms, folders).then((games) => {
+    void run(platforms, folders).then((all) => {
+      // Купленные, но не установленные игры добавляются без ручной проверки
+      const games = all.filter((g) => !g.ownedOnly);
+      setOwned(all.filter((g) => g.ownedOnly));
       setFound(games);
       setSel(new Set(games.filter((g) => !g.needsReview || games.length < 60).map((g) => g.id)));
     });
@@ -97,6 +101,7 @@ export function Onboarding() {
     try {
       const chosen = found.filter((g) => sel.has(g.id));
       await api.gamesImport(chosen, [], true);
+      if (owned.length) await api.gamesImport(owned, [], false);
       await useLibrary.getState().reloadGames();
       await useLibrary.getState().reloadHistory();
       setCount(useLibrary.getState().games.length);

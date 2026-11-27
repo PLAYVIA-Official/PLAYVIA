@@ -104,8 +104,8 @@ function SteamCard() {
 
   return (
     <Card className="overflow-hidden">
-      <div className="flex items-center gap-4 border-b border-line p-5">
-        <div className="flex h-12 w-12 items-center justify-center rounded-[12px] bg-[#171a21] text-white">
+      <div className="flex flex-wrap items-center gap-4 border-b border-line p-5">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-[#171a21] text-white">
           <PlatformIcon id="steam" size={26} />
         </div>
         <div className="min-w-0 flex-1">
@@ -119,14 +119,16 @@ function SteamCard() {
       </div>
 
       {connected && steam && (
-        <div className="flex items-center gap-4 border-b border-line bg-bg/40 p-5">
-          <img src={steam.avatar} alt="" className="h-14 w-14 rounded-[10px]" />
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold">{steam.name}</div>
-            <div className="t-small text-fg-3">SteamID64 {steam.steamId}</div>
-            {!steam.public && <div className="t-small text-warning">{t('steam.errPrivate')}</div>}
+        <div className="space-y-4 border-b border-line bg-bg/40 p-5">
+          <div className="flex items-center gap-4">
+            <img src={steam.avatar} alt="" className="h-14 w-14 shrink-0 rounded-[10px]" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-semibold">{steam.name}</div>
+              <div className="t-small truncate text-fg-3">SteamID64 {steam.steamId}</div>
+              {!steam.public && <div className="t-small text-warning">{t('steam.errPrivate')}</div>}
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-x-6 gap-y-2 md:grid-cols-6">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-6">
             <Stat label={t('plat.games')} value={steam.owned} />
             <Stat label={t('plat.installed')} value={installed} />
             <Stat label={t('plat.notInstalled')} value={Math.max(0, steam.owned - installed)} />
@@ -139,8 +141,8 @@ function SteamCard() {
 
       <div className="space-y-4 p-5">
         <Field label={t('steam.key')} hint={t('steam.keyHint')}>
-          <div className="flex gap-2">
-            <Input className="flex-1" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="••••••••••••••••••••••••••••••••" />
+          <div className="flex flex-wrap gap-2">
+            <Input className="min-w-[220px] flex-1" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="••••••••••••••••••••••••••••••••" />
             <Button disabled={key.trim() === acc.steamKey} onClick={() => set({ accounts: { steamKey: key.trim() } })} icon={<KeyRound size={15} />}>
               {t('common.save')}
             </Button>
@@ -217,7 +219,7 @@ function LocalCard({ p, info }: { p: PlatformId; info?: PlatformInfo }) {
         </div>
         <Toggle label={t('plat.integration')} checked={enabled} onChange={(v) => set({ library: { platforms: v ? [...platforms, p] : platforms.filter((x) => x !== p) } })} />
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-3 border-t border-line pt-3">
+      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 sm:grid-cols-4">
         <Stat label={t('plat.games')} value={mine.length} />
         <Stat label={t('plat.installed')} value={installed} />
         <Stat label={t('plat.tracked')} value={fmtHours(tracked, lang)} />

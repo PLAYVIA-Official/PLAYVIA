@@ -159,7 +159,7 @@ export const KB: GameKB[] = [
       T('mc_structure', 'exploration', 'normal', 45, 'Landmark', ['Найти: {structure}', 'Find: {structure}'], ['Найдите и исследуйте структуру «{structure}».', 'Find and explore a {structure}.'], { modes: ['survival', 'hardcore'] }),
       T('mc_under', 'building', 'hard', 60, 'Pickaxe', ['Подземная база', 'Underground base'], ['Постройте базу целиком ниже уровня Y=0, в слое глубинного сланца.', 'Build a base entirely below Y=0, in the deepslate layer.'], { modes: ['survival', 'hardcore', 'creative'] }),
       T('mc_dragon', 'progression', 'extreme', 240, 'Skull', ['Победить Эндер-дракона', 'Defeat the Ender Dragon'], ['Пройдите путь от нового мира до победы над Эндер-драконом.', 'Go from a fresh world to defeating the Ender Dragon.'], { modes: ['survival', 'hardcore'] }),
-      T('mc_village', 'team', 'normal', 60, 'Users', ['Общая деревня', 'Shared village'], ['Вместе с друзьями постройте поселение из 4 домов — у каждого свой стиль.', 'Build a settlement of 4 houses with friends — each in its own style.'], { modes: ['survival', 'creative'], play: 'coop' }),
+      T('mc_village', 'team', 'normal', 60, 'Users', ['Общая деревня', 'Shared village'], ['В кооперативе постройте поселение из 4 домов — у каждого свой стиль.', 'In co-op, build a settlement of 4 houses — each in its own style.'], { modes: ['survival', 'creative'], play: 'coop' }),
     ],
   },
   {
@@ -227,7 +227,7 @@ export const KB: GameKB[] = [
       T('ets_city', 'exploration', 'easy', 40, 'MapPin', ['Рейс в {city}', 'Delivery to {city}'], ['Возьмите заказ с доставкой в {city}.', 'Take a job with {city} as the destination.']),
       T('ets_manual', 'restriction', 'hard', 45, 'Cog', ['Ручная коробка', 'Manual gearbox'], ['Выполните доставку на ручной коробке передач.', 'Complete a delivery using a manual transmission.']),
       T('ets_eco', 'restriction', 'hard', 50, 'Fuel', ['Экономичный рейс', 'Eco run'], ['Проедьте рейс длиной {n:300-600} км со средним расходом ниже 30 л/100 км.', 'Drive a {n:300-600} km job with average consumption under 30 l/100 km.']),
-      T('ets_convoy', 'team', 'normal', 60, 'Users', ['Колонна', 'Convoy'], ['Проедьте с друзьями в режиме Конвой одним маршрутом до общей точки назначения.', 'Drive with friends in Convoy mode along one route to a shared destination.'], { modes: ['convoy'], play: 'coop' }),
+      T('ets_convoy', 'team', 'normal', 60, 'Users', ['Колонна', 'Convoy'], ['Проедьте колонной в режиме Конвой одним маршрутом до общей точки назначения.', 'Drive as a column in Convoy mode along one route to a shared destination.'], { modes: ['convoy'], play: 'coop' }),
     ],
   },
   {
@@ -400,7 +400,7 @@ export const KB: GameKB[] = [
       T('sd_mines', 'progression', 'hard', 90, 'Pickaxe', ['Шахта: уровень {n:40-120}', 'Mines: level {n:40-120}'], ['Доберитесь до уровня {n:40-120} в шахтах.', 'Reach level {n:40-120} in the Mines.']),
       T('sd_bundle', 'collecting', 'normal', 60, 'Package', ['Набор Общественного центра', 'Community Center bundle'], ['Соберите и сдайте любой набор в Общественном центре.', 'Complete any Community Center bundle.']),
       T('sd_fish', 'collecting', 'normal', 40, 'Fish', ['Рыбный день', 'Fishing day'], ['Поймайте {n:4-8} разных видов рыбы за один день.', 'Catch {n:4-8} different fish species in one day.']),
-      T('sd_coop', 'team', 'normal', 90, 'Users', ['Общая ферма', 'Shared farm'], ['С друзьями соберите урожай и отправьте товаров на {n:5000-15000}g за день.', 'With friends, ship {n:5000-15000}g worth of goods in one day.'], { play: 'coop' }),
+      T('sd_coop', 'team', 'normal', 90, 'Users', ['Общая ферма', 'Shared farm'], ['В кооперативе соберите урожай и отправьте товаров на {n:5000-15000}g за день.', 'In co-op, ship {n:5000-15000}g worth of goods in one day.'], { play: 'coop' }),
     ],
   },
   {
@@ -458,7 +458,7 @@ export const KB: GameKB[] = [
       T('vh_boss', 'combat', 'hard', 60, 'Skull', ['Босс: {boss}', 'Boss: {boss}'], ['Призовите и победите босса {boss}.', 'Summon and defeat {boss}.']),
       T('vh_base', 'building', 'normal', 60, 'Home', ['Дом в биоме «{biome}»', 'House in {biome}'], ['Постройте дом с кроватью, огнём и мастерской в биоме «{biome}».', 'Build a house with a bed, fire and workbench in the {biome}.']),
       T('vh_boat', 'exploration', 'normal', 45, 'Sailboat', ['Морской поход', 'Sea voyage'], ['Доплывите на корабле ({boat}) до нового острова и вернитесь.', 'Sail {boat} to a new island and back.']),
-      T('vh_coop', 'team', 'normal', 90, 'Users', ['Длинный дом', 'Longhouse'], ['С друзьями постройте общий длинный дом с отдельными кроватями для всех.', 'With friends, build a longhouse with a bed for everyone.'], { play: 'coop' }),
+      T('vh_coop', 'team', 'normal', 90, 'Users', ['Длинный дом', 'Longhouse'], ['В кооперативе постройте общий длинный дом с отдельными кроватями для всех.', 'In co-op, build a longhouse with a bed for everyone.'], { play: 'coop' }),
     ],
   },
   {

@@ -2,7 +2,7 @@ import type { Localized } from '@/i18n';
 import { hashStr, mulberry32, normalizeTitle } from '@/lib/format';
 import { GENRE_PACKS, KB, type Cat, type Diff, type GameKB, type GenrePack, type Play, type Task } from './kb';
 
-export type GenKind = 'single' | 'series' | 'daily' | 'weekly' | 'friends' | 'timed' | 'escalating' | 'endless';
+export type GenKind = 'single' | 'series' | 'daily' | 'weekly' | 'timed' | 'escalating' | 'endless';
 export const DIFFS: Diff[] = ['easy', 'normal', 'hard', 'extreme'];
 export const XP: Record<Diff, number> = { easy: 10, normal: 25, hard: 50, extreme: 100 };
 
@@ -144,7 +144,7 @@ export function generate(profile: GameProfile, o: GenOptions): Generated[] {
     ? profile.kb.tasks.map((t) => ({ task: t, generic: false, lists: profile.kb!.lists }))
     : profile.packs.flatMap((p) => p.tasks.map((t) => ({ task: t, generic: true, lists: {} })));
 
-  const play = o.kind === 'friends' ? 'coop' : o.play;
+  const play = o.play;
   let pool = source.filter(({ task }) => {
     if (o.mode && task.modes && !task.modes.includes(o.mode)) return false;
     if (play === 'solo' && task.play === 'coop') return false;

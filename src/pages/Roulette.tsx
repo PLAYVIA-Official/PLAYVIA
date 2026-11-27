@@ -18,7 +18,7 @@ import { RouletteFilters } from '@/features/roulette/Filters';
 import { ResultModal, type RouletteResult } from '@/features/roulette/ResultModal';
 import { buildStrip, pickWinner, shuffle, wheelSegments, easeOut } from '@/features/roulette/engine';
 import { generate, profileFor } from '@/features/challenges/generator';
-import { categoryParams, listGames } from '@/lib/rawg';
+import { categoryParams, listGames, useRawgKey } from '@/lib/rawg';
 import { useSettings as useSettingsStore } from '@/store/settings';
 import { useRoulettePool } from '@/lib/hooks';
 import { sound } from '@/lib/sound';
@@ -147,7 +147,7 @@ export default function RoulettePage() {
   const { temp, add, clear } = useTemp();
   const libraryPool = useRoulettePool(temp);
   const source = useSettingsStore((x) => x.roulette.filters.source);
-  const rawgKey = useSettingsStore((x) => x.accounts.rawgKey);
+  const rawgKey = useRawgKey();
   const [catalogPool, setCatalogPool] = useState<Game[]>([]);
   useEffect(() => {
     if (source !== 'catalog' || !rawgKey) return;
@@ -284,7 +284,7 @@ export default function RoulettePage() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           {/* modes */}
-          <div className="mb-5 grid grid-cols-4 gap-2 lg:grid-cols-7">
+          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-7">
             {MODES.map(({ id, icon: Icon }) => (
               <button
                 key={id}
@@ -297,12 +297,12 @@ export default function RoulettePage() {
                   set({ roulette: { mode: id } });
                 }}
                 className={cls(
-                  'ease flex flex-col items-start gap-1 rounded-[12px] border p-3 text-left transition-colors disabled:opacity-50',
+                  'ease flex min-w-0 flex-col items-start gap-1 rounded-[12px] border p-3 text-left transition-colors disabled:opacity-50',
                   mode === id ? 'border-[var(--accent-line)] bg-accent-soft' : 'border-line bg-panel hover:bg-hover',
                 )}
               >
                 <Icon size={20} className={mode === id ? 'text-accent-2' : 'text-fg-2'} />
-                <span className="text-sm font-semibold">{t(`roulette.modes.${id}`)}</span>
+                <span className="w-full text-sm font-semibold leading-tight break-words">{t(`roulette.modes.${id}`)}</span>
                 <span className="t-small line-clamp-2 text-fg-3">{t(`roulette.modeHint.${id}`)}</span>
               </button>
             ))}

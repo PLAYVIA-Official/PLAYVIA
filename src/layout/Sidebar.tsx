@@ -18,8 +18,6 @@ import {
   Swords,
   Trophy,
   UserRound,
-  Users,
-  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 import { useT, type TKey } from '@/i18n';
@@ -48,13 +46,6 @@ const GROUPS: { key: TKey; items: Item[] }[] = [
       { id: 'wishlist', icon: Heart, key: 'nav2.wishlist' },
       { id: 'collections', icon: FolderHeart, key: 'nav2.collections' },
       { id: 'roulette', icon: Dices, key: 'nav.roulette' },
-    ],
-  },
-  {
-    key: 'nav2.groupSocial',
-    items: [
-      { id: 'friends', icon: Users, key: 'nav.friends' },
-      { id: 'together', icon: UsersRound, key: 'nav2.together' },
       { id: 'challenges', icon: Swords, key: 'nav.challenges' },
     ],
   },

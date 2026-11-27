@@ -26,7 +26,8 @@ export function ScanDialog() {
     setFound(null);
     const lib = useSettings.getState().library;
     void run(lib.platforms, lib.folders).then((games) => {
-      const fresh = newOnly(games);
+      // Купленные неустановленные игры добавляются молча — в списке на проверку только найденные на диске
+      const fresh = newOnly(games.filter((g) => !g.ownedOnly));
       setAll(games);
       setFound(fresh);
       setSel(new Set(fresh.map((g) => g.id)));

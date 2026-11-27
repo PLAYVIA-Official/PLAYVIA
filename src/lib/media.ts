@@ -2,6 +2,7 @@ import { api } from './api';
 import type { Game } from './types';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
+import { rawgKey } from './rawg';
 import { currentLang } from '@/i18n';
 import { create } from 'zustand';
 
@@ -75,7 +76,7 @@ export async function fetchMetaFor(g: Game, force = false): Promise<boolean> {
   const s = useSettings.getState().library;
   let meta = await api.fetchMetadata(g.name, g.steamAppid ?? null, currentLang(), s.sgdbKey || null);
   const cur = useLibrary.getState().games.find((x) => x.id === g.id) ?? g;
-  if (useSettings.getState().accounts.rawgKey && (!meta || !meta.heroUrls.length || !meta.description || !meta.genres.length)) {
+  if (rawgKey() && (!meta || !meta.heroUrls.length || !meta.description || !meta.genres.length)) {
     try {
       const { matchGame, gameDetails } = await import('./rawg');
       const r = await matchGame(g.name, cur.releaseYear ?? meta?.releaseYear ?? null);

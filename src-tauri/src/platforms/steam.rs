@@ -121,5 +121,44 @@ pub fn scan() -> anyhow::Result<Vec<Detected>> {
             });
         }
     }
+
+    // Неустановленные игры аккаунта без ключа API: клиент Steam кэширует
+    // оформление каждой игры библиотеки в appcache/librarycache (<appid>/ или <appid>_*.jpg),
+    // а localconfig.vdf хранит время по сыгранным играм. Названия определяет интерфейс
+    // (Steam Store), он же отбрасывает DLC, демо и программы.
+    let mut owned: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    if let Ok(rd) = std::fs::read_dir(steam.join("appcache").join("librarycache")) {
+        for e in rd.flatten() {
+            let n = e.file_name().to_string_lossy().to_string();
+            let digits: String = n.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if !digits.is_empty() && digits.len() <= 9 {
+                owned.insert(digits);
+            }
+        }
+    }
+    for (id, (pt, lp)) in &times {
+        if *pt > 0 || lp.is_some() {
+            owned.insert(id.clone());
+        }
+    }
+    for appid in owned {
+        if seen.contains(&appid) || SKIP_APPIDS.contains(&appid.as_str()) || appid == "0" {
+            continue;
+        }
+        let (pt, lp) = times.get(&appid).cloned().unwrap_or((0, None));
+        out.push(Detected {
+            id: make_id("steam", &appid),
+            name: String::new(),
+            platform: "steam".into(),
+            source_id: appid.clone(),
+            launch_uri: Some(format!("steam://rungameid/{appid}")),
+            installed: false,
+            steam_appid: appid.parse().ok(),
+            platform_playtime: pt,
+            last_played: lp,
+            owned_only: true,
+            ..Default::default()
+        });
+    }
     Ok(out)
 }

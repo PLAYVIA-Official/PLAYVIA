@@ -340,15 +340,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     value: (c) => c.counters.shares,
   },
   {
-    id: 'team_player',
-    icon: 'Users',
-    rarity: 'epic',
-    name: { ru: 'Командный игрок', en: 'Team Player' },
-    desc: { ru: 'Выбрать игру совместной рулеткой с друзьями', en: 'Pick a game with friends using group roulette' },
-    target: 1,
-    value: (c) => c.counters.roomSpins,
-  },
-  {
     id: 'challenger',
     icon: 'Target',
     rarity: 'common',

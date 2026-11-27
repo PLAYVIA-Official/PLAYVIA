@@ -16,6 +16,50 @@ pub fn launcher() -> Option<PathBuf> {
     first_existing(&[PathBuf::from(r"C:\Program Files (x86)\GOG Galaxy\GalaxyClient.exe")])
 }
 
+/// Игры аккаунта из локальной базы GOG Galaxy 2 (только чтение, файл не блокируется).
+fn owned_galaxy() -> Vec<Detected> {
+    let db = program_data().join(r"GOG.com\Galaxy\storage\galaxy-2.0.db");
+    if !db.exists() {
+        return Vec::new();
+    }
+    let uri = format!("file:///{}?mode=ro&immutable=1", db.to_string_lossy().replace('\\', "/"));
+    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI;
+    let Ok(conn) = rusqlite::Connection::open_with_flags(&uri, flags) else { return Vec::new() };
+    let sql = "SELECT gp.releaseKey, gp.value FROM GamePieces gp \
+               JOIN GamePieceTypes t ON t.id = gp.gamePieceTypeId \
+               WHERE t.type = 'title' AND substr(gp.releaseKey, 1, 4) = 'gog_' \
+               AND gp.releaseKey IN (SELECT releaseKey FROM LibraryReleaseKeys)";
+    let Ok(mut st) = conn.prepare(sql) else { return Vec::new() };
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    if let Ok(rows) = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))) {
+        for (key, value) in rows.flatten() {
+            let id = key.trim_start_matches("gog_").to_string();
+            if id.is_empty() || !seen.insert(id.clone()) {
+                continue;
+            }
+            let title = serde_json::from_str::<serde_json::Value>(&value)
+                .ok()
+                .and_then(|v| v.get("title").and_then(|x| x.as_str()).map(String::from))
+                .unwrap_or_default();
+            if title.is_empty() {
+                continue;
+            }
+            out.push(Detected {
+                id: make_id("gog", &id),
+                name: title,
+                platform: "gog".into(),
+                source_id: id.clone(),
+                launch_uri: Some(format!("goggalaxy://openGameView/{id}")),
+                installed: false,
+                owned_only: true,
+                ..Default::default()
+            });
+        }
+    }
+    out
+}
+
 pub fn scan() -> anyhow::Result<Vec<Detected>> {
     #[cfg(windows)]
     {
@@ -47,6 +91,8 @@ pub fn scan() -> anyhow::Result<Vec<Detected>> {
                 ..Default::default()
             });
         }
+        let known: std::collections::HashSet<String> = out.iter().map(|d| d.id.clone()).collect();
+        out.extend(owned_galaxy().into_iter().filter(|d| !known.contains(&d.id)));
         return Ok(out);
     }
     #[allow(unreachable_code)]

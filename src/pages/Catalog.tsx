@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dices, Globe, Search } from 'lucide-react';
 import { useT } from '@/i18n';
-import { useSettings } from '@/store/settings';
 import { go } from '@/store/router';
 import { toast } from '@/store/ui';
-import { categoryParams, listGames, searchGames, RawgError, type CatalogCategory, type RawgGame } from '@/lib/rawg';
+import { categoryParams, listGames, searchGames, useRawgKey, RawgError, type CatalogCategory, type RawgGame } from '@/lib/rawg';
 import { Page, PageHeader } from '@/ui/Page';
 import { Button } from '@/ui/Button';
 import { Card, EmptyState, Spinner } from '@/ui/Feedback';
@@ -16,7 +15,7 @@ type Sort = 'default' | '-added' | '-rating' | '-released' | 'name';
 
 export default function CatalogPage() {
   const { t } = useT();
-  const key = useSettings((s) => s.accounts.rawgKey);
+  const key = useRawgKey();
   const findInLib = useLibraryIndex();
   const [cat, setCat] = useState<CatalogCategory>('popular');
   const [q, setQ] = useState('');

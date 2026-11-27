@@ -33,7 +33,7 @@ import { PlatformsPanel } from '@/features/platforms/PlatformsPanel';
 import { syncAll, useSync } from '@/lib/sync';
 import AboutPage, { checkForUpdates } from './About';
 import { useUi } from '@/store/ui';
-import { LINKS } from '@/store/settings';
+import { LINKS, setSettingsPersister } from '@/store/settings';
 import { useT, type TKey } from '@/i18n';
 import { useSettings, ACCENTS, DEFAULT_HOTKEYS, ALL_PLATFORMS, type HotkeyAction, type RouteName, type ThemeSetting } from '@/store/settings';
 import { useLibrary } from '@/store/library';
@@ -91,11 +91,11 @@ const SECTIONS: { id: Section; icon: LucideIcon }[] = [
 function Row({ label, hint, children, column }: { label: ReactNode; hint?: ReactNode; children: ReactNode; column?: boolean }) {
   return (
     <div className={cls('flex gap-6 px-5 py-4', column ? 'flex-col items-stretch gap-3' : 'items-center justify-between')}>
-      <div className="min-w-0">
-        <div className="font-medium">{label}</div>
+      <div className="min-w-0 flex-1">
+        <div className="font-medium break-words">{label}</div>
         {hint && <div className="t-small mt-0.5 text-fg-3">{hint}</div>}
       </div>
-      <div className={cls(column ? '' : 'shrink-0')}>{children}</div>
+      <div className={cls(column ? 'min-w-0' : 'flex max-w-[62%] shrink-0 justify-end')}>{children}</div>
     </div>
   );
 }
@@ -227,8 +227,11 @@ export default function SettingsPage({ section: initial }: { section?: string })
       toast({ kind: 'error', title: errText(e) });
     }
   };
+  /** «Сбросить всё»: приложение возвращается в состояние сразу после установки. */
   const wipe = async () => {
-    if (!(await ask({ title: t('settings.data.wipeTitle'), text: t('settings.data.wipeText'), danger: true, confirm: t('common.delete') }))) return;
+    if (!(await ask({ title: t('settings.data.wipeTitle'), text: t('settings.data.wipeText'), danger: true, confirm: t('settings.data.wipeConfirm') }))) return;
+    setSettingsPersister(() => undefined); // ничего не сохранять обратно до перезапуска
+    await disableAutostart().catch(() => undefined);
     await api.wipeData();
     restart();
   };
@@ -261,7 +264,7 @@ export default function SettingsPage({ section: initial }: { section?: string })
 
   return (
     <div className="flex min-h-full">
-      <aside className="w-[220px] shrink-0 border-r border-line p-4">
+      <aside className="w-[236px] shrink-0 border-r border-line p-4">
         <div className="t-title mb-4 px-2">{t('settings.title')}</div>
         <nav className="space-y-0.5">
           {SECTIONS.map(({ id, icon: Icon }) => (
@@ -272,10 +275,11 @@ export default function SettingsPage({ section: initial }: { section?: string })
                 setSection(id);
                 useRouter.getState().replace('settings', { section: id });
               }}
-              className={cls('flex h-9 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-sm', section === id ? 'bg-hover font-medium text-fg' : 'text-fg-2 hover:bg-hover/60 hover:text-fg')}
+              title={t(`settings.sections.${id}`)}
+              className={cls('flex h-9 w-full min-w-0 items-center gap-2.5 rounded-[8px] px-2.5 text-left text-sm', section === id ? 'bg-hover font-medium text-fg' : 'text-fg-2 hover:bg-hover/60 hover:text-fg')}
             >
-              <Icon size={17} />
-              {t(`settings.sections.${id}`)}
+              <Icon size={17} className="shrink-0" />
+              <span className="truncate">{t(`settings.sections.${id}`)}</span>
             </button>
           ))}
         </nav>
@@ -472,6 +476,13 @@ export default function SettingsPage({ section: initial }: { section?: string })
                 </Row>
                 <Row label={t('settings.general.startPage')}>
                   <Select className="w-[200px]" value={s.startPage} onChange={(v) => s.set({ startPage: v })} options={START_PAGES.map((p) => ({ value: p, label: t(navKey(p)) }))} />
+                </Row>
+              </Group>
+              <Group>
+                <Row label={t('settings.data.wipe')} hint={t('settings.data.wipeHint')}>
+                  <Button size="sm" variant="danger" onClick={wipe}>
+                    {t('settings.data.wipeConfirm')}
+                  </Button>
                 </Row>
               </Group>
             </>
@@ -733,9 +744,9 @@ export default function SettingsPage({ section: initial }: { section?: string })
                     {t('common.reset')}
                   </Button>
                 </Row>
-                <Row label={t('settings.data.wipe')}>
+                <Row label={t('settings.data.wipe')} hint={t('settings.data.wipeHint')}>
                   <Button size="sm" variant="danger" onClick={wipe}>
-                    {t('common.delete')}
+                    {t('settings.data.wipeConfirm')}
                   </Button>
                 </Row>
               </Group>

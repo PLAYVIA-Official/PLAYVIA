@@ -1,0 +1,56 @@
+Playvia
+Copyright (c) 2026 MOSTIPLAY. Все права защищены. All rights reserved.
+
+РУССКИЙ
+
+Исходный код, установщики, логотип, название «Playvia» и прочие материалы этого
+репозитория принадлежат правообладателю и защищены авторским правом.
+
+Разрешается:
+  - скачивать официальные сборки со страницы Releases этого репозитория,
+    устанавливать и использовать приложение для личных некоммерческих целей;
+  - просматривать исходный код на GitHub.
+
+Без письменного разрешения правообладателя запрещается:
+  - изменять, переводить, декомпилировать исходный код или сборки и создавать
+    производные работы;
+  - распространять, публиковать, продавать, сдавать в аренду исходный код,
+    изменённые или неофициальные сборки приложения;
+  - использовать название «Playvia» и логотип для других продуктов.
+
+Предложения и исправления можно присылать через Issues: изменения в код вносит
+только правообладатель.
+
+ПРОГРАММА ПРЕДОСТАВЛЯЕТСЯ «КАК ЕСТЬ», БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. ПРАВООБЛАДАТЕЛЬ
+НЕ НЕСЁТ ОТВЕТСТВЕННОСТИ ЗА ЛЮБОЙ УЩЕРБ, СВЯЗАННЫЙ С ИСПОЛЬЗОВАНИЕМ ПРОГРАММЫ.
+
+Названия игр, платформ и сервисов (Steam, Epic Games, GOG, RAWG и др.) являются
+товарными знаками их владельцев. Используемые сторонние библиотеки распространяются
+на условиях своих лицензий (см. раздел «О приложении → Лицензии»).
+
+ENGLISH
+
+The source code, installers, logo, the "Playvia" name and all other materials in
+this repository are owned by the copyright holder and protected by copyright.
+
+You may:
+  - download official builds from this repository's Releases page, install and
+    use the app for personal, non-commercial purposes;
+  - view the source code on GitHub.
+
+Without the copyright holder's written permission you may not:
+  - modify, translate or decompile the source code or builds, or create
+    derivative works;
+  - distribute, publish, sell or rent the source code or modified or unofficial
+    builds of the app;
+  - use the "Playvia" name or logo for other products.
+
+Suggestions and fixes are welcome via Issues; only the copyright holder makes
+changes to the code.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE COPYRIGHT
+HOLDER IS NOT LIABLE FOR ANY DAMAGE ARISING FROM THE USE OF THE SOFTWARE.
+
+Names of games, platforms and services (Steam, Epic Games, GOG, RAWG, etc.) are
+trademarks of their respective owners. Third-party libraries are distributed under
+their own licenses (see "About → Licenses" in the app).

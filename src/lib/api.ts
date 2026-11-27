@@ -43,8 +43,12 @@ export const api = {
   kvSet: (key: string, value: unknown) => invoke<void>('kv_set', { key, value: JSON.stringify(value) }),
 
   platformsInfo: () => invoke<PlatformInfo[]>('platforms_info'),
-  scanPlatforms: (platforms: string[], folders: string[]) =>
-    invoke<ScanReport>('scan_platforms', { platformsList: platforms, folders }),
+  scanPlatforms: async (platforms: string[], folders: string[]) => {
+    const rep = await invoke<ScanReport>('scan_platforms', { platformsList: platforms, folders });
+    // Названия купленных неустановленных Steam-игр (локально их нет)
+    const { resolveOwnedNames } = await import('./steamNames');
+    return { ...rep, games: await resolveOwnedNames(rep.games) };
+  },
 
   launchGame: (id: string) => invoke<void>('launch_game', { id }),
   installGame: (id: string) => invoke<void>('install_game', { id }),

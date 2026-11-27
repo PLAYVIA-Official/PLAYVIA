@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useT } from '@/i18n';
+import { useRawgKey } from '@/lib/rawg';
 import { useSettings, DEFAULT_SETTINGS, ALL_PLATFORMS, type RouletteSource } from '@/store/settings';
 import { useLibrary } from '@/store/library';
 import { Chip, Select } from '@/ui/Controls';
@@ -12,7 +13,7 @@ const SOURCES: RouletteSource[] = ['installed', 'uninstalled', 'library', 'catal
 
 export function RouletteFilters({ count, temp, onClearTemp }: { count: number; temp: number; onClearTemp: () => void }) {
   const { t } = useT();
-  const rawgKey = useSettings((s) => s.accounts.rawgKey);
+  const rawgKey = useRawgKey();
   const f = useSettings((s) => s.roulette.filters);
   const set = useSettings((s) => s.set);
   const games = useLibrary((s) => s.games);

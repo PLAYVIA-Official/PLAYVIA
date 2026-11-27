@@ -13,7 +13,7 @@ import { PlatformIcon } from '@/ui/icons';
 import { Kbd, Spinner } from '@/ui/Feedback';
 import { cls, normalizeTitle } from '@/lib/format';
 import { ACHIEVEMENTS } from '@/features/achievements/defs';
-import { searchGames as rawgSearch, type RawgGame } from '@/lib/rawg';
+import { searchGames as rawgSearch, useRawgKey, type RawgGame } from '@/lib/rawg';
 import type { Game } from '@/lib/types';
 
 /** Расстояние Левенштейна с ранним выходом — для исправления опечаток. */
@@ -70,7 +70,7 @@ export function SearchPalette() {
   const collections = useLibrary((s) => s.collections);
   const challenges = useProgress((s) => s.challenges);
   const history = useSettings((s) => s.searchHistory);
-  const rawgKey = useSettings((s) => s.accounts.rawgKey);
+  const rawgKey = useRawgKey();
   const setSettings = useSettings((s) => s.set);
   const { t, l } = useT();
   const [q, setQ] = useState('');

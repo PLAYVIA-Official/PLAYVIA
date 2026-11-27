@@ -17,8 +17,6 @@ import { LibraryPage } from './pages/Library';
 
 const GamePage = lazy(() => import('./pages/Game'));
 const RoulettePage = lazy(() => import('./pages/Roulette'));
-const FriendsPage = lazy(() => import('./pages/Friends'));
-const TogetherPage = lazy(() => import('./pages/Together'));
 const CatalogPage = lazy(() => import('./pages/Catalog'));
 const CatalogGamePage = lazy(() => import('./pages/CatalogGame'));
 const WishlistPage = lazy(() => import('./pages/Wishlist'));
@@ -55,8 +53,6 @@ function Page() {
       return <WishlistPage />;
     case 'collections':
       return <CollectionsPage />;
-    case 'together':
-      return <TogetherPage />;
     case 'sessions':
       return <SessionsPage />;
     case 'gameAchievements':
@@ -67,8 +63,6 @@ function Page() {
       return <GamePage id={route.params?.id ?? ''} />;
     case 'roulette':
       return <RoulettePage />;
-    case 'friends':
-      return <FriendsPage />;
     case 'favorites':
       return <FavoritesPage />;
     case 'challenges':

@@ -279,7 +279,7 @@ export function Select<T extends string>({
 
 export function Segmented<T extends string>({ value, options, onChange, size = 'md' }: { value: T; options: Option<T>[]; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
   return (
-    <div className="inline-flex rounded-[10px] border border-line bg-bg p-1">
+    <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[10px] border border-line bg-bg p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -288,7 +288,7 @@ export function Segmented<T extends string>({ value, options, onChange, size = '
             onChange(o.value);
           }}
           className={cls(
-            'ease inline-flex items-center gap-1.5 rounded-[7px] font-medium transition-colors',
+            'ease inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] font-medium transition-colors',
             size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-[13px]',
             value === o.value ? 'bg-hover text-fg shadow-sm' : 'text-fg-2 hover:text-fg',
           )}
@@ -303,7 +303,7 @@ export function Segmented<T extends string>({ value, options, onChange, size = '
 
 export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: Option<T>[]; onChange: (v: T) => void }) {
   return (
-    <div className="flex gap-1 border-b border-line">
+    <div className="flex gap-1 overflow-x-auto border-b border-line">
       {options.map((o) => (
         <button
           key={o.value}
@@ -312,7 +312,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
             onChange(o.value);
           }}
           className={cls(
-            'ease relative -mb-px inline-flex h-10 items-center gap-2 px-3 text-sm font-medium transition-colors',
+            'ease relative -mb-px inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap px-3 text-sm font-medium transition-colors',
             value === o.value ? 'text-fg' : 'text-fg-2 hover:text-fg',
           )}
         >

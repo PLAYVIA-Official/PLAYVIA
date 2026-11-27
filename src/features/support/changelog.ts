@@ -4,6 +4,19 @@ const L = (ru: string, en: string): Localized => ({ ru, en });
 
 export const CHANGELOG: { v: string; date: string; items: Localized[] }[] = [
   {
+    v: '1.1.1',
+    date: '2026-11',
+    items: [
+      L('Неустановленные игры аккаунта без ключа API: Steam, Epic Games и GOG Galaxy', 'Uninstalled account games without an API key: Steam, Epic Games and GOG Galaxy'),
+      L('Обложки для игр не из Steam (Roblox, Epic, GOG и др.) через встроенный каталог RAWG', 'Artwork for non-Steam games (Roblox, Epic, GOG and more) via the built-in RAWG catalog'),
+      L('Каталог «Все игры» работает сразу, без своего ключа RAWG', 'The “All games” catalog works out of the box, no own RAWG key needed'),
+      L('Поддержать разработчика теперь можно и через DonatePay', 'You can now also support the developer via DonatePay'),
+      L('Пункт «Сбросить всё»: приложение возвращается в состояние сразу после установки', '“Reset everything”: return the app to its just-installed state'),
+      L('Убраны разделы друзей и совместной рулетки', 'Friends and group roulette sections removed'),
+      L('Исправлен вылезающий за края текст в настройках, рулетке и карточках платформ', 'Fixed text overflowing in settings, roulette and platform cards'),
+    ],
+  },
+  {
     v: '1.1.0',
     date: '2026-11',
     items: [

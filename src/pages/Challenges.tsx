@@ -19,7 +19,7 @@ import { cls } from '@/lib/format';
 import { useProgressTicker } from '@/lib/useNow';
 
 const DIFF_COLOR: Record<Diff, string> = { easy: 'var(--success)', normal: '#3B82F6', hard: 'var(--accent)', extreme: 'var(--danger)' };
-const KINDS: GenKind[] = ['single', 'series', 'escalating', 'timed', 'daily', 'weekly', 'friends', 'endless'];
+const KINDS: GenKind[] = ['single', 'series', 'escalating', 'timed', 'daily', 'weekly', 'endless'];
 const CATS: Cat[] = ['exploration', 'survival', 'building', 'combat', 'speed', 'collecting', 'progression', 'team', 'creative', 'restriction'];
 
 function fmtClock(sec: number) {
@@ -304,7 +304,7 @@ export default function ChallengesPage() {
                 <Segmented size="sm" value={diff} onChange={setDiff} options={[...DIFFS, 'random' as const].map((d) => ({ value: d, label: t(`ch.diff.${d}`) }))} />
               </Field>
 
-              {(kind === 'series' || kind === 'escalating' || kind === 'single' || kind === 'friends') && (
+              {(kind === 'series' || kind === 'escalating' || kind === 'single') && (
                 <Field label={t('ch.count')}>
                   <Segmented size="sm" value={String(count)} onChange={(v) => setCount(Number(v))} options={['1', '3', '5', '7'].map((n) => ({ value: n, label: n }))} />
                 </Field>

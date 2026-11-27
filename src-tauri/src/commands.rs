@@ -76,7 +76,9 @@ pub fn games_import(
     let mut found_ids = HashSet::new();
     let t = now();
     for d in detected {
-        found_ids.insert(d.id.clone());
+        if !d.owned_only {
+            found_ids.insert(d.id.clone());
+        }
         if removed.contains(&d.id) {
             if !force {
                 continue;
@@ -123,6 +125,7 @@ pub fn games_import(
                 touched.push(g.clone());
                 updated += 1;
             }
+            None if d.name.trim().is_empty() => {}
             None => {
                 let g = Game {
                     id: d.id.clone(),

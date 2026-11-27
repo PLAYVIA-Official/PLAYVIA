@@ -9,6 +9,18 @@ import { normalizeTitle } from './format';
  */
 const BASE = 'https://api.rawg.io/api';
 
+/** Ключ приложения подставляется при сборке (секрет GitHub RAWG_API_KEY), в репозитории его нет. */
+export const BUILTIN_RAWG = ((import.meta.env.VITE_RAWG_KEY as string | undefined) ?? '').trim();
+
+/** Свой ключ пользователя (если указан в настройках) или встроенный. */
+export function rawgKey(): string {
+  return useSettings.getState().accounts.rawgKey.trim() || BUILTIN_RAWG;
+}
+
+export function useRawgKey(): string {
+  return useSettings((s) => s.accounts.rawgKey.trim()) || BUILTIN_RAWG;
+}
+
 export interface RawgGame {
   id: number;
   slug: string;
@@ -55,7 +67,7 @@ const cache = new Map<string, { at: number; data: unknown }>();
 const TTL = 15 * 60 * 1000;
 
 async function get<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
-  const key = useSettings.getState().accounts.rawgKey.trim();
+  const key = rawgKey();
   if (!key) throw new RawgError('NO_KEY');
   const qs = Object.entries({ ...params, key })
     .filter(([, v]) => v !== undefined && v !== '')

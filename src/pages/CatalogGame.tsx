@@ -5,12 +5,11 @@ import { useRouter, go, openGame } from '@/store/router';
 import { useLibrary } from '@/store/library';
 import { useWishlist } from '@/store/wishlist';
 import { api } from '@/lib/api';
-import { gameDetails, gameMovies, gameScreenshots, gameStores, similarGames, RawgError, STORE_NAMES, type RawgDetails, type RawgGame } from '@/lib/rawg';
+import { gameDetails, gameMovies, gameScreenshots, gameStores, similarGames, useRawgKey, RawgError, STORE_NAMES, type RawgDetails, type RawgGame } from '@/lib/rawg';
 import { Page } from '@/ui/Page';
 import { Button } from '@/ui/Button';
 import { Badge, Card, EmptyState, SectionTitle, Spinner } from '@/ui/Feedback';
 import { CatalogCard, RawgKeySetup, useLibraryIndex } from '@/features/catalog/shared';
-import { useSettings } from '@/store/settings';
 
 function stripHtml(s: string) {
   return s.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
@@ -19,7 +18,7 @@ function stripHtml(s: string) {
 export default function CatalogGamePage({ id }: { id: string }) {
   const { t, lang } = useT();
   const back = useRouter((s) => s.back);
-  const key = useSettings((s) => s.accounts.rawgKey);
+  const key = useRawgKey();
   const findInLib = useLibraryIndex();
   const launch = useLibrary((s) => s.launch);
   const wish = useWishlist();

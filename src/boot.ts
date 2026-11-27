@@ -101,6 +101,13 @@ export async function boot() {
 
   if (st.onboarded) {
     queueMetadata(useLibrary.getState().games);
+    // 1.1.1: появился встроенный каталог RAWG — повторно ищем оформление для игр не из Steam
+    // (Roblox, Epic, GOG, Battle.net…), у которых раньше не нашлось картинок.
+    if (!(await api.kvGet<boolean>('metaRetry:1.1.1', false))) {
+      const noArt = useLibrary.getState().games.filter((g) => g.metaStatus === 'notfound' || (g.metaStatus === 'ok' && !g.coverUrl && !g.heroUrl));
+      if (noArt.length) queueMetadata(noArt, true);
+      await api.kvSet('metaRetry:1.1.1', true);
+    }
     if (st.library.autoScan) setTimeout(() => void autoScan().catch(() => undefined), 1500);
   }
   useProgress.getState().evaluate();

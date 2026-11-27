@@ -104,11 +104,6 @@ export async function getRecentGames(key: string, steamid: string): Promise<Owne
   return r.response.games ?? [];
 }
 
-export async function getFriends(key: string, steamid: string): Promise<{ steamid: string; friend_since: number }[]> {
-  const r = await get<{ friendslist?: { friends: { steamid: string; friend_since: number }[] } }>('/ISteamUser/GetFriendList/v1/', { key, steamid, relationship: 'friend' });
-  if (!r.friendslist) throw new SteamError('PRIVATE');
-  return r.friendslist.friends;
-}
 
 /** Schema + player progress + global rarity for one game. */
 export async function getAchievements(key: string, steamid: string, appid: number, lang: 'ru' | 'en'): Promise<GameAchievements> {
