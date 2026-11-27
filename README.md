@@ -1,10 +1,22 @@
-## ❤️ Support the Developer
+<h2 align="center">❤️ Support PLAYVIA</h2>
 
-Enjoying PLAYVIA? Support the project's development!
+<p align="center">
+  Enjoying PLAYVIA? Support its development,
+  new features and future updates!
+</p>
 
-[![DonationAlerts](https://img.shields.io/badge/Donate-DonationAlerts-FF8800?style=for-the-badge)](https://www.donationalerts.com/r/mostiplay)
+<p align="center">
+  <a href="https://www.donationalerts.com/r/mostiplay">
+    <img src="https://img.shields.io/badge/Support%20on-DonationAlerts-FF8800?style=for-the-badge&logo=githubsponsors&logoColor=white" height="40">
+  </a>
+  <a href="https://donatepay.eu/don/49286">
+    <img src="https://img.shields.io/badge/Support%20on-DonatePay-22C55E?style=for-the-badge&logo=githubsponsors&logoColor=white" height="40">
+  </a>
+</p>
 
-[![DonatePay](https://img.shields.io/badge/Donate-DonatePay-22C55E?style=for-the-badge)](https://donatepay.eu/don/49286)
+<p align="center">
+  💜 Thank you for supporting PLAYVIA!
+</p>
 
 # 🎮 PLAYVIA — Windows Edition
 
