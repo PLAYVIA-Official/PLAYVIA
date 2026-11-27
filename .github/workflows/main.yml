@@ -71,13 +71,37 @@ jobs:
           "sha=$hash" >> $env:GITHUB_OUTPUT
           "$name  $hash"
 
+      # На странице Releases остаётся только текущая версия: прежние релизы и их теги удаляются
+      - name: Удалить прежние версии
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repo = '${{ github.repository }}'
+          $tag = "v${{ steps.ver.outputs.version }}"
+          $releases = gh api "repos/$repo/releases?per_page=100" | ConvertFrom-Json
+          foreach ($r in $releases) {
+            if ($r.tag_name -ne $tag -or $r.draft) {
+              "Удаляю релиз $($r.name) ($($r.tag_name))"
+              gh api -X DELETE "repos/$repo/releases/$($r.id)" | Out-Null
+            }
+          }
+          $tags = gh api "repos/$repo/tags?per_page=100" | ConvertFrom-Json
+          foreach ($t in $tags) {
+            if ($t.name -ne $tag) {
+              "Удаляю тег $($t.name)"
+              gh api -X DELETE "repos/$repo/git/refs/tags/$($t.name)" | Out-Null
+            }
+          }
+
       - name: Опубликовать релиз
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
-          name: Playvia ${{ steps.ver.outputs.version }}
+          name: Playvia ${{ steps.ver.outputs.version }} — релизная версия
+          make_latest: true
           body: |
-            **Playvia ${{ steps.ver.outputs.version }}** для Windows 10/11 (64-бит).
+            **Playvia ${{ steps.ver.outputs.version }} — релизная версия** для Windows 10/11 (64-бит).
 
             Скачайте `${{ steps.ver.outputs.file }}` и запустите — установка займёт меньше минуты. Данные прошлой версии сохраняются.
 
