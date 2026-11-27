@@ -143,12 +143,6 @@ The latest version is available in the [Releases](https://github.com/mostiplay/P
 - **MSI** — Alternative installer.
 - **ZIP** — Portable version, no installation required.
 
-## ❤️ Support the Developer
-
-Enjoying PLAYVIA? You can support the project's continued development, new features, improvements, and future updates.
-
-**[Support via DonationAlerts](https://www.donationalerts.com/r/mostiplay)**
-
 ## 👨‍💻 Developer
 
 **MOSTIPLAY**
