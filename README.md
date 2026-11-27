@@ -97,14 +97,6 @@ Make your gaming experience more exciting with themed challenges.
 
 Enjoy dedicated challenge sets for 21 games, along with additional genre-based challenges.
 
-### 👥 Play with Friends
-
-- Create gaming rooms.
-- Invite friends using invitation codes.
-- Discover games you have in common.
-- Vote for your next game.
-- Launch synchronized multiplayer roulette.
-
 ### 🎨 Customization
 
 Make PLAYVIA your own:
