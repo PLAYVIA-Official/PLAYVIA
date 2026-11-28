@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://playvia-official.github.io/PLAYVIA/sitemap.xml
